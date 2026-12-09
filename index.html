@@ -2347,7 +2347,7 @@ async function pintarAdmin(){
   if(admTab==='u'){
     const r=await api({a:'usuarios'});if(!r.ok){c.innerHTML=`<div class="vacio">${esc(r.error)}</div>`;return}
     c.innerHTML=`<div class="lista">${r.usuarios.map(u=>`<div class="usr"><div><div class="nm">${esc(tit(u.nombre))}<span class="rol ${u.rol==='admin'?'adm':''}">${u.rol==='admin'?'Admin':u.rol==='gerencia'?'Gerencia · solo ausentismo':'Seguridad'}</span>${u.activo?'':'<span class="rol off">Inactivo</span>'}</div><div class="sub">${esc(tit(u.cargo))} · DNI ${u.dni}<br>${u.ultimo?'Último ingreso: '+esc(u.ultimo):'Aún no ingresa'}${u.cambiar?' · contraseña temporal':''}</div></div>
-      <div class="acc">${u.rol==='admin'?'':`<button class="mini b" onclick="resetear('${u.dni}','${esc(tit(u.nombre))}')">Nueva clave</button><button class="mini ${u.activo?'r':'v'}" onclick="activar('${u.dni}',${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`}</div></div>`).join('')}</div>
+      <div class="acc">${u.rol==='admin'?'':`<button class="mini b" onclick="claveFija('${u.dni}','${esc(tit(u.nombre))}')">Contraseña fija</button><button class="mini b" onclick="resetear('${u.dni}','${esc(tit(u.nombre))}')">Nueva clave</button><button class="mini ${u.activo?'r':'v'}" onclick="activar('${u.dni}',${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`}</div></div>`).join('')}</div>
       <button class="mas" onclick="nuevoUsuario()">+ Agregar usuario</button>`;
   } else if(admTab==='b'){
     const r=await api({a:'bitacora',n:200});if(!r.ok){c.innerHTML=`<div class="vacio">${esc(r.error)}</div>`;return}
@@ -2362,6 +2362,17 @@ async function pintarAdmin(){
 async function resetear(dni,n){if(!confirm(`¿Generar una contraseña temporal nueva para ${n}? La actual dejará de funcionar.`))return;
   const r=await api({a:'resetear',dni});if(!r.ok){toast(r.error);return}
   abrirHoja(`<div class="hoja-cab"><h2>Contraseña temporal</h2><p>${esc(n)} · DNI ${dni}</p><button class="cerrar" onclick="cerrarHoja();pintarAdmin()">×</button></div><div class="form"><div class="clave">${esc(r.clave)}</div><p style="font-size:14px;color:var(--gris);margin-top:12px">Entrégasela en persona. Al ingresar, la app le pedirá crear su propia contraseña. Esta clave no se vuelve a mostrar.</p></div>`);}
+function claveFija(dni,n){
+  abrirHoja(`<div class="hoja-cab"><h2>Contraseña fija</h2><p>${esc(n)} · DNI ${dni}</p><button class="cerrar" onclick="cerrarHoja()">×</button></div><form class="form" id="cf-f" autocomplete="off">
+  <p style="font-size:14px;color:var(--gris)">La contraseña que escribas quedará permanente: al ingresar no se le pedirá cambiarla. Mínimo 6 caracteres.</p>
+  <div class="campo"><label>Contraseña</label><input type="password" id="cf-1" autocomplete="new-password"></div>
+  <div class="campo"><label>Repítela</label><input type="password" id="cf-2" autocomplete="new-password"></div>
+  <div id="cf-e" style="color:#A92F2F;font-size:14px;min-height:20px"></div>
+  <button class="btn pri ancho" type="submit">Guardar contraseña</button></form>`);
+  $('#cf-f').onsubmit=async e=>{e.preventDefault();const a=$('#cf-1').value,b=$('#cf-2').value;$('#cf-e').textContent='';
+    if(a.length<6){$('#cf-e').textContent='Debe tener al menos 6 caracteres.';return}if(a!==b){$('#cf-e').textContent='Las contraseñas no coinciden.';return}
+    const r=await api({a:'fijarClave',dni,pw:a},40000);if(!r.ok){$('#cf-e').textContent=r.error||'No se pudo guardar.';return}
+    cerrarHoja();toast('Contraseña fija guardada para '+n);pintarAdmin()}}
 async function activar(dni,on){const r=await api({a:'guardarUsuario',dni,activo:on});toast(r.ok?(on?'Usuario activado':'Usuario desactivado: pierde el acceso al conectarse'):r.error);pintarAdmin()}
 function nuevoUsuario(){
   abrirHoja(`<div class="hoja-cab"><h2>Agregar usuario</h2><p>Busca al trabajador COPSEM por nombre o DNI.</p><button class="cerrar" onclick="cerrarHoja()">×</button></div><div class="form">
