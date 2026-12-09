@@ -2468,9 +2468,7 @@ function pintarAus(){
   h+=`<div class="au-card"><div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px"><div><h3>Ausentismo por actividad, mina y guardia</h3><p class="au-hs" style="margin:0">Cada casilla dice qué porcentaje del personal programado faltó. Tócala para ver el detalle.</p></div><div class="au-tabs" id="au-tabs"></div></div>
   <div class="au-leg"><span><span class="au-dot" style="background:var(--g)"></span>Normal: menos de 5%</span><span><span class="au-dot" style="background:var(--y)"></span>Atención: 5% a 10%</span><span><span class="au-dot" style="background:var(--r)"></span>Crítico: más de 10%</span><span><span class="au-dot" style="background:#C9CFD9"></span>Guardia sin reporte</span></div>
   <table class="au-mx" id="au-mx"></table></div>`;
-  h+=`<div class="au-g2"><div class="au-card"><h3>Labores afectadas por las faltas</h3><p class="au-hs">Labores de producción, preparación y avance donde faltó al menos un integrante de la cuadrilla.</p>${auLabs(D,gr,labs,labT,sinp)}</div>
-  <div class="au-card"><h3>¿Por qué faltaron?</h3><p class="au-hs">Motivo registrado por la casa de lámparas.</p>${Object.entries(T.m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="au-mot"><div style="width:170px">${(AU_MOT[k]||[k])[0]}</div><div class="bar"><i style="width:${v*100/T.t}%;background:${(AU_MOT[k]||[0,'#5B667A'])[1]}"></i></div><div style="width:80px;text-align:right"><b>${v}</b> · ${Math.round(v*100/T.t)}%</div></div>`).join('')}
-  ${gr.map(g=>D.rep[g].prog_aus?`<div class="au-how" style="margin-top:10px"><b>Guardia ${g}, ausentismo ya programado:</b> ${esc(D.rep[g].prog_aus)}. No se suman al porcentaje porque no estaban programados para trabajar.</div>`:'').join('')}</div></div>`;
+  h+=`<div class="au-card" id="au-labs"></div><div class="au-card" id="au-mots"></div>`;
   h+=`<div class="au-card"><h3>Cómo leer este tablero</h3><details><summary>¿Qué significa cada número?</summary><ul>
   <li><b>Programados:</b> trabajadores operativos de la guardia según la distribución de personal. No incluye vacaciones, subsidios, descansos médicos ni restringidos.</li>
   <li><b>Faltaron:</b> programados que aparecen en el reporte de ausencias de la casa de lámparas del día.</li>
@@ -2481,8 +2479,42 @@ function pintarAus(){
   h+=`<div style="text-align:center;font-size:12px;color:var(--mu)">Elaborado por Psicología SBC · COPSEM – U.M. Julcani</div>`;
   R.innerHTML=h;
   $('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};
-  auMatriz();
+  auMatriz();auSecLabs();auSecMots();
 }
+
+/* labores y motivos por guardia y zona (v68) */
+function auTabsHtml(key,opts,cur){return `<div class="au-tabs" style="margin:4px 0 6px">${opts.map(([k,t])=>`<button class="au-tab ${k===cur?'on':''}" data-${key}="${k}">${t}</button>`).join('')}</div>`}
+const AUZ_N={T:'Todas las zonas',Acchilla:'Acchilla',Estela:'Estela (incl. Rosario)',Superficie:'Superficie'};
+function auFiltros(sec,gr){const g=AUV[sec+'g']||'T',z=AUV[sec+'z']||'T';
+  return auTabsHtml(sec+'g',[['T','Consolidado'],...gr.map(x=>[x,'Guardia '+x+' · '+auDia().rep[x]._f.slice(0,5)+' '+(auDia().rep[x]._t||'').toLowerCase()])],g)+auTabsHtml(sec+'z',(sec==='l'?['T','Estela','Acchilla']:['T','Estela','Acchilla','Superficie']).map(k=>[k,AUZ_N[k]]),z)}
+function auBind(el,sec,fn){el.querySelectorAll('[data-'+sec+'g]').forEach(b=>b.onclick=()=>{AUV[sec+'g']=b.dataset[sec+'g'];fn()});el.querySelectorAll('[data-'+sec+'z]').forEach(b=>b.onclick=()=>{AUV[sec+'z']=b.dataset[sec+'z'];fn()})}
+function auSecLabs(){const el=$('#au-labs');if(!el)return;const D=auDia(),gr=auGs().filter(g=>D.rep[g]);const g=AUV.lg&&D.rep[AUV.lg]?AUV.lg:'T',z=AUV.lz||'T';AUV.lg=g;
+  const gs=g==='T'?gr:[g],zs=z==='T'?['Estela','Acchilla']:[z];
+  const rows=[];gs.forEach(x=>(D.rep[x].labs||[]).forEach(l=>{if(zs.includes(l[0]))rows.push([x,...l])}));
+  const tot=gs.reduce((a,x)=>a+zs.reduce((b,zz)=>b+((D.rep[x].lab_z||{})[zz]||0),0),0),sp=rows.filter(r=>r[4]===r[5]).length;
+  let h=`<h3>Labores afectadas por las faltas</h3><p class="au-hs">Labores de producción, preparación y avance donde faltó al menos un integrante de la cuadrilla. Elige guardia y zona.</p>${auFiltros('l',gr)}
+  <div class="au-mini"><div style="background:var(--sf)">Labores ${g==='T'?'de las guardias':'de la guardia'}<b>${tot}</b></div><div style="background:var(--ybg);color:var(--yt)">Cuadrilla incompleta<b>${rows.length-sp}</b></div><div style="background:var(--rbg);color:var(--rt)">Sin personal<b>${sp}</b></div></div>`;
+  if(tot)h+=`<div class="au-how">En <b>${rows.length} de ${tot}</b> labores faltó al menos un integrante (${aufx(rows.length*100/tot)}%). ${sp?`<b>${sp}</b> quedaron sin nadie.`:'Ninguna quedó sin personal.'}</div>`;
+  if(g==='T'&&gr.length>1){h+=`<table class="au-mx" style="margin-top:8px"><tr><th style="text-align:left">Guardia</th>${zs.map(zz=>`<th>${AUZ_N[zz]}</th>`).join('')}<th>Total</th></tr>`+gr.map(x=>{const c=zs.map(zz=>{const L=(D.rep[x].labs||[]).filter(l=>l[0]===zz),t=(D.rep[x].lab_z||{})[zz]||0;return [L.length,t,L.filter(l=>l[3]===l[4]).length]});const T=c.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],[0,0,0]);const td=([n,t,s])=>{const q=ausem(t?n*100/t:0);return `<td style="background:${q.bg};color:${q.t};cursor:default"><div class="p">${n}</div><div class="n">de ${t}${s?' · '+s+' sin personal':''}</div></td>`};return `<tr><td class="lb">Guardia ${x}<div style="font-size:11px;font-weight:500;color:var(--mu)">${esc(D.rep[x]._f.slice(0,5))} ${esc((D.rep[x]._t||'').toLowerCase())}</div></td>${c.map(td).join('')}${td(T)}</tr>`}).join('')+`</table>`}
+  for(const x of gs){const RX=rows.filter(r=>r[0]===x);if(!RX.length)continue;
+    if(gs.length>1)h+=`<div style="margin-top:14px;font-weight:800;font-size:15px">Guardia ${x} <span style="font-weight:500;color:var(--mu);font-size:13px">· ${esc(D.rep[x]._f)} · ${esc((D.rep[x]._t||'').toLowerCase())}</span></div>`;
+    for(const zz of zs){const L=RX.filter(r=>r[1]===zz).sort((a,b)=>(b[4]===b[5])-(a[4]===a[5]));const t=(D.rep[x].lab_z||{})[zz]||0;if(!t)continue;const p=L.length*100/t,q=ausem(p);
+      h+=`<div class="au-mzh" style="border-color:${q.c}"><div><b>Mina ${zz==='Estela'?'Estela (incl. Rosario)':zz}</b><div style="font-size:12.5px;color:var(--mu)">${L.length} de ${t} labores afectadas · ${L.filter(r=>r[4]===r[5]).length} sin personal</div></div><span class="au-pill" style="background:${q.bg};color:${q.t}">${aufx(p)}% de sus labores</span></div>`;
+      for(const ac of['Producción','Preparación','Avance','Desarrollo']){const LL=L.filter(r=>r[2]===ac);if(!LL.length)continue;h+=`<div style="font-size:12px;color:var(--mu);font-weight:700;margin:10px 0 2px">${ac} · ${LL.length}</div>`+LL.map(r=>{const full=r[4]===r[5];return `<div class="au-lab"><b>${esc(r[3])}</b><span class="au-tag" style="background:${full?'var(--rbg)':'var(--ybg)'};color:${full?'var(--rt)':'var(--yt)'}">${full?'Faltaron todos ('+r[4]+')':'Faltó '+r[4]+' de '+r[5]}</span></div>`}).join('')}}}
+  if(!rows.length)h+=`<div class="au-hs" style="margin-top:10px">No hay labores afectadas con este filtro.</div>`;
+  el.innerHTML=h;auBind(el,'l',auSecLabs)}
+function auSecMots(){const el=$('#au-mots');if(!el)return;const D=auDia(),gr=auGs().filter(g=>D.rep[g]);const g=AUV.mg&&D.rep[AUV.mg]?AUV.mg:'T',z=AUV.mz||'T';AUV.mg=g;
+  const gs=g==='T'?gr:[g],zs=z==='T'?['Acchilla','Estela','Superficie']:[z];
+  const cnt=(gg,zz)=>{const m={};for(const k in D.rep[gg].aus){const [z1]=k.split('|');if(zz.includes(z1))for(const mo in D.rep[gg].aus[k])m[mo]=(m[mo]||0)+D.rep[gg].aus[k][mo]}return m};
+  const M={};gs.forEach(x=>{const m=cnt(x,zs);for(const k in m)M[k]=(M[k]||0)+m[k]});const T=ausum(M);
+  let h=`<h3>¿Por qué faltaron?</h3><p class="au-hs">Motivo registrado por la casa de lámparas, del personal que debía trabajar. Elige guardia y zona.</p>${auFiltros('m',gr)}`;
+  if(!T)h+=`<div class="au-hs">Sin ausentes con este filtro.</div>`;
+  else{const f=M.F||0;h+=`<div class="au-mini"><div style="background:var(--sf)">Faltaron<b>${T}</b></div><div style="background:var(--rbg);color:var(--rt)">Sin aviso (falta)<b>${f}</b></div><div style="background:var(--bbg);color:#1D4FA8">Justificados<b>${T-f}</b></div></div>`+
+    Object.entries(M).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="au-mot"><div style="width:190px">${(AU_MOT[k]||[k])[0]}</div><div class="bar"><i style="width:${v*100/T}%;background:${(AU_MOT[k]||[0,'#5B667A'])[1]}"></i></div><div style="width:80px;text-align:right"><b>${v}</b> · ${Math.round(v*100/T)}%</div></div>`).join('')+
+    `<div class="au-how" style="margin-top:8px">${Math.round(f*100/T)}% de los ausentes no avisó: ${f} ÷ ${T} × 100.</div>`;
+    if(g==='T'&&gr.length>1){const ks=Object.keys(M).sort((a,b)=>M[b]-M[a]);h+=`<div style="overflow-x:auto;margin-top:10px"><table class="au-mx" style="min-width:${120+ks.length*80}px"><tr><th style="text-align:left">Guardia</th>${ks.map(k=>`<th>${(AU_MOT[k]||[k])[0].replace(/ \(.*\)/,'')}</th>`).join('')}<th>Total</th></tr>`+gr.map(x=>{const m=cnt(x,zs),t=ausum(m);return `<tr><td class="lb">Guardia ${x}<div style="font-size:11px;font-weight:500;color:var(--mu)">${esc(D.rep[x]._f.slice(0,5))} ${esc((D.rep[x]._t||'').toLowerCase())}</div></td>${ks.map(k=>`<td style="cursor:default;background:${m[k]?(k==='F'?'var(--rbg)':'var(--sf)'):'#fff'};color:${k==='F'&&m[k]?'var(--rt)':'inherit'}"><div class="p">${m[k]||0}</div></td>`).join('')}<td style="cursor:default;background:var(--sf)"><div class="p">${t}</div></td></tr>`}).join('')+`</table></div>`}}
+  h+=gs.map(x=>D.rep[x].prog_aus?`<div class="au-how" style="margin-top:10px"><b>Guardia ${x} (${esc(D.rep[x]._f.slice(0,5))}), ausentismo ya programado:</b> ${esc(D.rep[x].prog_aus)}. No se suma al porcentaje porque no estaban programados para trabajar.</div>`:'').join('');
+  el.innerHTML=h;auBind(el,'m',auSecMots)}
 function auAlertas(D,gr,labs){const L=[];if(!gr.length)return '';
   for(const z of['Acchilla','Estela'])for(const a of AU_ACT){const c=autot(gr.map(g=>aucell(g,z,a)));if(c.pr>=5&&c.t*100/c.pr>10)L.push({s:c.t*100/c.pr,z,a,c})}
   L.sort((x,y)=>y.s-x.s);const out=L.slice(0,3).map(x=>({c:'r',t:`${x.a} en ${x.z}: ${aufx(x.s)}%`,d:`Faltaron ${x.c.t} de ${x.c.pr}. De cada 10, faltaron ${aufx(x.c.t*10/x.c.pr)}.`}));
