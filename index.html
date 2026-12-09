@@ -751,8 +751,8 @@ body.wide.vcum #v-ficha{display:none}body.wide #v-cum.on{grid-column:2 / 4}body.
     <h1>Alerta <span>SBC</span></h1>
     <p class="lema">Seguimiento conductual · U.M. Julcani</p>
     <form id="f-login" autocomplete="on" novalidate>
-      <label for="l-dni">DNI</label>
-      <input id="l-dni" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="Tu número de DNI" required>
+      <label for="l-dni">DNI o usuario</label>
+      <input id="l-dni" autocomplete="username" autocapitalize="characters" maxlength="15" placeholder="Tu DNI o usuario" required>
       <label for="l-pw">Contraseña</label>
       <div class="pw"><input id="l-pw" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ver" onclick="verPw('l-pw',this)">Ver</button></div>
       <p class="err" id="l-err" role="alert"></p>
@@ -2251,9 +2251,9 @@ async function entrar(){
 let OCULTO=0;
 // Sin bloqueo por tiempo: la contraseña se pide solo al abrir la app (cerrarla, cerrar la pestaña o apagar el celular).
 $('#f-login').addEventListener('submit',async e=>{
-  e.preventDefault();const dni=$('#l-dni').value.trim(),pw=$('#l-pw').value;
+  e.preventDefault();const dni=$('#l-dni').value.trim().toUpperCase(),pw=$('#l-pw').value;
   $('#l-err').textContent='';
-  if(!/^\d{8}$/.test(dni)){$('#l-err').textContent='Escribe tu DNI de 8 dígitos.';return}
+  if(!/^\d{8}$/.test(dni)&&!/^[A-Z]{3,15}$/.test(dni)){$('#l-err').textContent='Escribe tu DNI de 8 dígitos o tu usuario.';return}
   if(!pw){$('#l-err').textContent='Escribe tu contraseña.';return}
   const ses=store.get('fsbc_ses',null);
   // 1) Si este equipo ya conoce al usuario, se valida aquí mismo (funciona sin señal y es inmediato)
@@ -2313,6 +2313,7 @@ async function descargar(mostrarCarga,silencioso){
 }
 function usarDatos(){
   DATA=JSON.parse(JSON.stringify(DATA_RAW));
+  if(USER&&USER.rol==='gerencia'){est();ir('aus');auBienvenida();return}
   indexar();calcNuevosRojos();pintarZonas();pintarInicio();pintarNuevosRojos();actualizarBadge();est();
   if(ADMIN&&!VIS_SRV)setTimeout(()=>{try{cargarVisitas()}catch(e){}},1500);
   if(fichaD&&W[fichaD]&&$('#v-ficha').classList.contains('on'))abrirFicha(fichaD);else if(ANCHO())fichaVacia();
@@ -2332,7 +2333,7 @@ function menuUsuario(){
     <button class="opt" onclick="cerrarHoja();descargar(false)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Actualizar datos</button>
     <button class="opt" onclick="cerrarHoja();mostrarDisp()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="14" height="10" rx="2"/><rect x="15" y="9" width="6" height="11" rx="1.5"/></svg>Cambiar dispositivo (${DISP[store.get('fsbc_disp','cel')]})</button>
     ${USER&&USER.rol==='admin'?`<button class="opt" onclick="cambiarVista()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${VISTA_SEG?'Volver a mi vista (Admin)':'Ver como Gerencia (Ing. Elvis Arias)'}</button>`:''}
-    <button class="opt" onclick="abrirCambio(false)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Cambiar contraseña</button>
+    ${USER&&USER.rol==='gerencia'?'':`<button class="opt" onclick="abrirCambio(false)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Cambiar contraseña</button>`}
     <button class="opt" style="color:#A92F2F" onclick="salir()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:#A92F2F"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</button>
     <p style="font-size:13px;color:var(--gris);margin-top:14px">Datos al ${esc(DATA?DATA.gen:'—')}. Sin señal, la app usa la última copia descargada en este equipo.</p>
   </div>`);
@@ -2423,7 +2424,7 @@ const auGs=()=>['A','B','C'];
 function auTodo(){return autot(auGs().map(g=>aucell(g,'Consolidado')))}
 function auCada(t,p){if(!t)return 'Hoy no faltó nadie.';const d=t*10/p;if(d>=0.95)return `Es como decir que <b>de cada 10 trabajadores, ${Math.round(d)} no ${Math.round(d)===1?'vino':'vinieron'}</b>.`;return `Es como decir que <b>de cada 100 trabajadores, ${Math.round(t*100/p)} no vinieron</b>.`}
 function auSaludo(){const h=new Date().getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}
-function auNombre(){if(!USER)return '';if(USER.rol==='admin'&&VISTA_SEG)return 'Ing. Elvis Arias';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
+function auNombre(){if(!USER)return '';if(USER.rol==='gerencia'&&/[A-Z]/i.test(USER.dni||''))return 'equipo COPSEM';if(USER.rol==='admin'&&VISTA_SEG)return 'Ing. Elvis Arias';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
 function pintarAus(){
   const R=$('#aus-root');if(!R)return;const D=auDia();
   if(!D){R.innerHTML=`<div class="au-top">${AU_LOGO(40)}<h2>Ausentismo diario</h2><div class="s">Aún no hay reportes de casa de lámparas cargados.</div></div>`;return}
@@ -2431,7 +2432,7 @@ function pintarAus(){
   const labs=[].concat(...gr.map(g=>D.rep[g].labs||[])),labT=gr.reduce((a,g)=>a+ausum(D.rep[g].lab_z||{}),0),sinp=labs.filter(l=>l[3]===l[4]).length;
   const dias=DATA.AUS.dias.map(d=>`<option value="${esc(d.f)}" ${d.f===D.f?'selected':''}>${esc(d.dia||'')} ${esc(d.f)}</option>`).join('');
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div><button class="au-chip" onclick="actualizarTodo()" aria-label="Actualizar datos">⟳ Actualizar</button>${ESGER()?'<button class="au-chip" onclick="menuUsuario()">Mi cuenta</button>':''}</div>
-  <div style="margin-top:12px;font-size:14.5px">👋 ${auSaludo()}, <b>${esc(auNombre())}</b>${ESGER()?' · Jefe de Obra':''}</div>
+  <div style="margin-top:12px;font-size:14.5px">👋 ${auSaludo()}, <b>${esc(auNombre())}</b>${ESGER()?(USER.rol==='gerencia'?' · '+esc(tit(USER.cargo||'')):' · Jefe de Obra'):''}</div>
   <h2>Ausentismo diario del personal</h2><div class="s">Fuente: casa de lámparas + ${esc(DATA.AUS.base||'distribución de personal')}</div>
   <div class="au-chips"><select id="au-dia" aria-label="Fecha">${dias}</select><span class="au-chip">Turno ${esc(D.turno||'')}</span><span class="au-chip">Guardias con reporte: ${gr.join(', ')||'ninguna'}</span></div></div>`;
   h+=`<div class="au-card au-hero"><div class="au-big" style="color:${s.c}">${aufx(pc)}%</div><div style="flex:1;min-width:240px"><span class="au-pill" style="background:${s.bg};color:${s.t}">${s.e} ${s.n}</span>
