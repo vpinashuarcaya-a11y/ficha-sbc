@@ -2398,7 +2398,7 @@ const auGs=()=>['A','B','C'];
 function auTodo(){return autot(auGs().map(g=>aucell(g,'Consolidado')))}
 function auCada(t,p){if(!t)return 'Hoy no faltó nadie.';const d=t*10/p;if(d>=0.95)return `Es como decir que <b>de cada 10 trabajadores, ${Math.round(d)} no ${Math.round(d)===1?'vino':'vinieron'}</b>.`;return `Es como decir que <b>de cada 100 trabajadores, ${Math.round(t*100/p)} no vinieron</b>.`}
 function auSaludo(){const h=new Date().getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}
-function auNombre(){return USER?(trato(USER.cargo)||(ESGER()?'Ing. ':''))+tit(USER.nombre||''):''}
+function auNombre(){if(!USER)return '';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
 function pintarAus(){
   const R=$('#aus-root');if(!R)return;const D=auDia();
   if(!D){R.innerHTML=`<div class="au-top">${AU_LOGO(40)}<h2>Ausentismo diario</h2><div class="s">Aún no hay reportes de casa de lámparas cargados.</div></div>`;return}
