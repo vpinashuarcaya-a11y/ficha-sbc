@@ -75,6 +75,11 @@ body.es-ger:not(.wide) #app{max-width:1280px;padding-bottom:20px}
  #aus-root .au-mx td{padding:11px 4px}#aus-root .au-mx .p{font-size:19px}#aus-root .au-mx td.lb{font-size:15px}}
 @media(min-width:600px) and (max-width:899px){#aus-root .au-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){#aus-root{padding:10px 8px 24px}#aus-root .au-card{padding:14px 12px}#aus-root .au-big{font-size:40px}}
+
+#aus-root .au-gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#aus-root .au-g{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
+#aus-root .au-g.on{border:2px solid var(--g)}
+@media(max-width:640px){#aus-root .au-gs{grid-template-columns:1fr}}
 </style>
 <style>
 :root{
@@ -2417,7 +2422,21 @@ const aur1=x=>Math.round(x*10)/10,aufx=x=>String(aur1(x)).replace('.',',');
 const ausem=p=>p>10?{c:'var(--r)',bg:'var(--rbg)',t:'var(--rt)',n:'Crítico',e:'🔴'}:p>=5?{c:'var(--y)',bg:'var(--ybg)',t:'var(--yt)',n:'Atención',e:'🟡'}:{c:'var(--g)',bg:'var(--gbg)',t:'var(--gt)',n:'Normal',e:'🟢'};
 const auzs=v=>v==='Consolidado'?['Acchilla','Estela','Superficie']:[v];
 const ausum=m=>Object.values(m).reduce((a,b)=>a+b,0);
-function auDia(){const A=DATA&&DATA.AUS;if(!A||!A.dias||!A.dias.length)return null;return A.dias.find(d=>d.f===AUV.dia)||A.dias[A.dias.length-1]}
+const aufk=f=>{const p=String(f||'').split('/');return p.length===3?p[2]+p[1]+p[0]:''};
+const aufd=f=>{const p=String(f||'').split('/');return new Date(+p[2],+p[1]-1,+p[0])};
+function auDias(){const A=DATA&&DATA.AUS;return A&&A.dias?A.dias.slice().sort((x,y)=>aufk(x.f)<aufk(y.f)?-1:1):[]}
+function auUlt(g){const ds=auDias();for(let i=ds.length-1;i>=0;i--)if(ds[i].rep[g])return Object.assign({},ds[i].rep[g],{_f:ds[i].f,_dia:ds[i].dia,_t:ds[i].rep[g].turno||String(ds[i].turno||'').replace(/\s*\(.*\)/,'')});return null}
+function auEnMina(g){const t=turnoDe(g);return t&&t.k!=='DL'?t:null}
+function auVigente(g,r){const t=auEnMina(g);if(!t||!r)return false;const ini=new Date(t.fin.getFullYear(),t.fin.getMonth(),t.fin.getDate()-6);return aufd(r._f)>=ini}
+function auDia(){const ds=auDias();if(!ds.length)return null;const v=AUV.dia||'hoy';
+  if(v==='hoy'||v==='ult'){const rep={};for(const g of['A','B','C']){const r=auUlt(g);if(!r)continue;if(v==='hoy'&&!auVigente(g,r))continue;rep[g]=r}return {f:v,virtual:true,rep}}
+  const d=ds.find(x=>x.f===v)||ds[ds.length-1];const rep={};for(const g in d.rep)rep[g]=Object.assign({},d.rep[g],{_f:d.f,_dia:d.dia,_t:d.rep[g].turno||String(d.turno||'').replace(/\s*\(.*\)/,'')});return Object.assign({},d,{rep})}
+function auVistaTxt(D){return D.f==='hoy'?'Hoy en mina (guardias trabajando)':D.f==='ult'?'Último reporte de cada guardia':(D.dia||'')+' '+D.f}
+function auGuardias(D){const hoy=new Date();return `<div class="au-gs">${['A','B','C'].map(g=>{const t=turnoDe(g),r=auUlt(g),en=!!D.rep[g],tt=t?TURNO_T[t.k][0]:'';
+  const est=en?`<span class="au-pill" style="background:var(--gbg);color:var(--gt)">✔ Incluida en el tablero</span>`:`<span class="au-pill" style="background:#EEF1F5;color:var(--mu)">${t&&t.k==='DL'?'En días libres':(D.f==='hoy'?'Falta el memorando de este turno':'Sin reporte en esta vista')}</span>`;
+  return `<div class="au-g ${en?'on':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="font-size:16px">Guardia ${g}</b><span class="turno ${t?TURNO_T[t.k][1]:''}">Hoy: ${tt}</span></div>
+  <div style="font-size:13px;margin-top:6px">${r?`Último dato: <b>${esc(r._dia||'')} ${esc(r._f)}</b> · turno ${esc((r._t||'').toLowerCase())}`:'Aún no tiene reportes cargados'}</div>
+  ${r&&r.cargado?`<div style="font-size:12px;color:var(--mu)">Subido el ${esc(r.cargado)}</div>`:''}<div style="margin-top:8px">${est}</div></div>`}).join('')}</div>`}
 function aucell(g,v,a){const A=DATA.AUS,D=auDia(),rp=D.rep[g];let p=0,m={};for(const z of auzs(v))for(const ac of(a?[a]:AU_ACT)){p+=(A.prog[g]||{})[z+'|'+ac]||0;if(rp){const x=rp.aus[z+'|'+ac]||{};for(const k in x)m[k]=(m[k]||0)+x[k]}}return{p,m,t:ausum(m),rep:!!rp}}
 function autot(cs){const o={p:0,pr:0,m:{},t:0,rep:cs.some(c=>c.rep)};for(const c of cs){o.p+=c.p;if(c.rep){o.pr+=c.p;o.t+=c.t;for(const k in c.m)o.m[k]=(o.m[k]||0)+c.m[k]}}return o}
 const auGs=()=>['A','B','C'];
@@ -2431,13 +2450,15 @@ function pintarAus(){
   if(!D){R.innerHTML=`<div class="au-top">${AU_LOGO(40)}<h2>Ausentismo diario</h2><div class="s">Aún no hay reportes de casa de lámparas cargados.</div></div>`;return}
   const T=auTodo(),pc=T.t*100/T.pr,s=ausem(pc),f=T.m.F||0,gr=auGs().filter(g=>D.rep[g]);
   const labs=[].concat(...gr.map(g=>D.rep[g].labs||[])),labT=gr.reduce((a,g)=>a+ausum(D.rep[g].lab_z||{}),0),sinp=labs.filter(l=>l[3]===l[4]).length;
-  const dias=DATA.AUS.dias.map(d=>`<option value="${esc(d.f)}" ${d.f===D.f?'selected':''}>${esc(d.dia||'')} ${esc(d.f)}</option>`).join('');
+  const dias=`<option value="hoy" ${D.f==='hoy'?'selected':''}>Hoy en mina (guardias trabajando)</option><option value="ult" ${D.f==='ult'?'selected':''}>Último reporte de cada guardia (A, B y C)</option>`+auDias().slice().reverse().map(d=>`<option value="${esc(d.f)}" ${d.f===D.f?'selected':''}>Solo ${esc(d.dia||'')} ${esc(d.f)} · Guardia ${Object.keys(d.rep).join(', ')}</option>`).join('');
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div><button class="au-chip" onclick="actualizarTodo()" aria-label="Actualizar datos">⟳ Actualizar</button>${ESGER()?'<button class="au-chip" onclick="menuUsuario()">Mi cuenta</button>':''}</div>
   <div style="margin-top:12px;font-size:14.5px">👋 ${auSaludo()}, <b>${esc(auNombre())}</b>${ESGER()&&!auUniv()?(USER.rol==='gerencia'?' · '+esc(tit(USER.cargo||'')):' · Jefe de Obra'):''}</div>
   <h2>Ausentismo diario del personal</h2><div class="s">Fuente: casa de lámparas + ${esc(DATA.AUS.base||'distribución de personal')}</div>
-  <div class="au-chips"><select id="au-dia" aria-label="Fecha">${dias}</select><span class="au-chip">Turno ${esc(D.turno||'')}</span><span class="au-chip">Guardias con reporte: ${gr.join(', ')||'ninguna'}</span></div></div>`;
+  <div class="au-chips"><select id="au-dia" aria-label="Fecha">${dias}</select><span class="au-chip">Datos de: ${gr.map(g=>'Gdia '+g+' '+esc(D.rep[g]._f.slice(0,5))+' '+esc((D.rep[g]._t||'').toLowerCase())).join(' · ')||'ninguna guardia'}</span></div></div>`;
+  h+=auGuardias(D);
+  if(!gr.length){R.innerHTML=h+`<div class="au-card"><b>Todavía no hay reporte para esta vista.</b><div class="au-hs" style="margin-top:4px">Cuando llegue el memorando de casa de lámparas de las guardias en mina, aparecerá aquí. Puedes elegir «Último reporte de cada guardia» en el selector de arriba.</div></div>`;$('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};return}
   h+=`<div class="au-card au-hero"><div class="au-big" style="color:${s.c}">${aufx(pc)}%</div><div style="flex:1;min-width:240px"><span class="au-pill" style="background:${s.bg};color:${s.t}">${s.e} ${s.n}</span>
-  <div style="font-size:18px;margin-top:6px">Faltaron <b>${T.t} de ${T.pr}</b> trabajadores programados${gr.length===1?' de la Guardia '+gr[0]:''}.</div>
+  <div style="font-size:18px;margin-top:6px">Faltaron <b>${T.t} de ${T.pr}</b> trabajadores programados ${gr.length===1?'de la Guardia '+gr[0]:'de las guardias '+gr.join(' y ')}.</div><div style="font-size:13px;color:var(--mu)">Datos: ${gr.map(g=>'Guardia '+g+' del '+esc(D.rep[g]._f)+' ('+esc((D.rep[g]._t||'').toLowerCase())+')').join(' · ')}</div>
   <div style="color:var(--mu);font-size:14px">${auCada(T.t,T.pr)} De los ${T.t} ausentes, <b>${f} no avisaron</b> (faltas) y ${T.t-f} tenían justificación.</div></div></div>`;
   const K=[['Programados',T.pr,'trabajadores operativos','Personal operativo según la distribución de personal.',''],['Vinieron',T.pr-T.t,aufx((T.pr-T.t)*100/T.pr)+'% de asistencia',`${T.pr} − ${T.t} = ${T.pr-T.t}`,'var(--gt)'],['Faltaron',T.t,aufx(pc)+'% de ausentismo',`${T.t} ÷ ${T.pr} × 100 = ${aufx(pc)}%`,'var(--rt)'],['Sin aviso',f,aufx(f*100/T.pr)+'% del programado',`Son ${T.t?Math.round(f*100/T.t):0}% de todos los ausentes.`,'var(--rt)']];
   if(labT)K.push(['Labores afectadas',labs.length,`de ${labT} labores · ${sinp} sin personal`,`En ${labs.length} de ${labT} labores faltó al menos un integrante.`,'']);
@@ -2483,12 +2504,12 @@ function autd(c,key){if(!c.p)return '<td style="color:#B0B7C3;cursor:default">�
 function auMatriz(){const v=AUV.vista,tb=$('#au-tabs');tb.innerHTML='';
   for(const k in AU_MN){const c=autot(auGs().map(g=>aucell(g,k)));const b=document.createElement('button');b.className='au-tab'+(k===v?' on':'');b.textContent=AU_MN[k]+(c.pr?' · '+aufx(c.t*100/c.pr)+'%':'');b.onclick=()=>{AUV.vista=k;AUV.sel=null;auMatriz()};tb.appendChild(b)}
   const det=`<tr class="drow"><td colspan="5">${AUV.sel?auDetalle():''}</td></tr>`;
-  let h='<colgroup><col style="width:27%"><col><col><col><col></colgroup><tr><th style="text-align:left">Actividad</th><th>Guardia A</th><th>Guardia B</th><th>Guardia C</th><th>Total</th></tr>';
+  let h='<colgroup><col style="width:27%"><col><col><col><col></colgroup><tr><th style="text-align:left">Actividad</th>'+auGs().map(g=>{const r=auDia().rep[g];return `<th>Guardia ${g}<div style="font-weight:500;font-size:11px">${r?esc(r._f.slice(0,5))+' · '+esc((r._t||'').toLowerCase()):'sin reporte'}</div></th>`}).join('')+'<th>Total</th></tr>';
   for(const a of AU_ACT){const cs=auGs().map(g=>aucell(g,v,a));if(!cs.some(c=>c.p))continue;h+=`<tr><td class="lb">${a}</td>${cs.map((c,i)=>autd(c,'ABC'[i]+'|'+a)).join('')}${autd(autot(cs),'T|'+a)}</tr>`;if(AUV.sel&&AUV.sel.split('|')[1]===a)h+=det}
   const cs=auGs().map(g=>aucell(g,v));h+=`<tr><td class="lb" style="font-weight:800">Total ${v==='Consolidado'?'general':AU_MN[v].replace('Mina ','')}</td>${cs.map((c,i)=>autd(c,'ABC'[i]+'|*')).join('')}${autd(autot(cs),'T|*')}</tr>`;if(AUV.sel&&AUV.sel.split('|')[1]==='*')h+=det;
   const mx=$('#au-mx');mx.innerHTML=h;mx.querySelectorAll('td[data-k]').forEach(e=>e.onclick=()=>{AUV.sel=AUV.sel===e.dataset.k?null:e.dataset.k;auMatriz();const r=mx.querySelector('.drow');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})})}
 function auDetalle(){const[g,a]=AUV.sel.split('|'),v=AUV.vista,gs=g==='T'?auGs():[g];const c=autot(gs.map(x=>aucell(x,v,a==='*'?null:a)));
-  const tit2=(a==='*'?'Todo el personal':a)+' · '+(g==='T'?'todas las guardias':'Guardia '+g)+' · '+(v==='Consolidado'?'ambas minas':AU_MN[v]);
+  const _r=auDia().rep[g];const tit2=(a==='*'?'Todo el personal':a)+' · '+(g==='T'?'todas las guardias con reporte':'Guardia '+g+(_r?' ('+_r._f+', '+(_r._t||'').toLowerCase()+')':''))+' · '+(v==='Consolidado'?'ambas minas':AU_MN[v]);
   if(!c.rep)return `<div class="au-det"><b>${tit2}</b><div style="margin-top:6px">Esta guardia todavía no tiene reporte de la casa de lámparas. Tiene <b>${c.p}</b> trabajadores programados.</div></div>`;
   const p=c.t*100/c.pr,s=ausem(p),num=(l,x,col)=>`<div style="flex:1;min-width:100px;background:#fff;border-radius:10px;padding:9px 12px"><div style="font-size:12.5px;color:var(--mu)">${l}</div><div style="font-size:25px;font-weight:800;color:${col}">${x}</div></div>`,pa=(c.pr-c.t)*100/c.pr;
   let h=`<div class="au-det"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:15.5px">${tit2}</b><span class="au-pill" style="background:${s.bg};color:${s.t}">${s.e} ${s.n} · ${aufx(p)}%</span></div>
