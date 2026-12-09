@@ -62,6 +62,19 @@ body.es-ger .barra,body.es-ger #btn-buscar-top{display:none!important}
 body.es-ger .vista:not(#v-aus){display:none!important}
 .barra button[data-v="aut"]{display:none!important}
 body:not(.ver-aus) .solo-aus{display:none!important}
+
+/* ausentismo responsive (v60) */
+body.wide.vaus #v-ficha{display:none!important}
+body.wide #v-aus.on{grid-column:2 / 4}
+body.wide.es-ger #app{grid-template-columns:1fr!important}
+body.wide.es-ger #v-aus.on{grid-column:1 / -1;border-right:0}
+body.es-ger:not(.wide) #app{max-width:1280px;padding-bottom:20px}
+#aus-root{max-width:1240px;margin:0 auto;padding:14px 14px 30px}
+@media(min-width:900px){#aus-root{padding:22px 28px 40px}#aus-root .au-top{padding:22px 26px}#aus-root .au-top h2{font-size:24px}
+ #aus-root .au-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}#aus-root .au-big{font-size:64px}#aus-root .au-card{padding:20px 24px}
+ #aus-root .au-mx td{padding:11px 4px}#aus-root .au-mx .p{font-size:19px}#aus-root .au-mx td.lb{font-size:15px}}
+@media(min-width:600px) and (max-width:899px){#aus-root .au-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){#aus-root{padding:10px 8px 24px}#aus-root .au-card{padding:14px 12px}#aus-root .au-big{font-size:40px}}
 </style>
 <style>
 :root{
@@ -921,6 +934,7 @@ const ANCHO=()=>document.body.classList.contains('wide');
 function ir(v){
   document.body.classList.toggle('vmapa',v==='mapa');
   document.body.classList.toggle('vtab',v==='tab');
+  document.body.classList.toggle('vaus',v==='aus');
   document.body.classList.toggle('vcum',v==='cum');
   document.querySelectorAll(ANCHO()?'.vista:not(#v-ficha)':'.vista').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.barra button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
