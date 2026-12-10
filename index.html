@@ -2470,7 +2470,7 @@ function auUniv(){return !!(USER&&((USER.rol==='gerencia'&&/[A-Z]/i.test(USER.dn
 function auNombre(){if(!USER)return '';if(auUniv())return 'equipo COPSEM';if(USER.rol==='admin'&&VISTA_SEG)return 'Ing. Elvis Arias';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
 
 /* ---------- Registro de asistencia de los jefes de guardia (hojas escaneadas) ---------- */
-const ASIS_NIV={Acchilla:['Nv 650','Nv 610','Nv 660'],Estela:['Nv 490','Nv 560','Nv 160 Verito','Nv 610 Rosario'],Superficie:['Nv 420']};
+const ASIS_NIV={Acchilla:['Nv 650','Nv 610','Nv 660'],Estela:['Nv 490','Nv 560','Nv 610 Verito','Nv 610 Rosario'],Superficie:['Nv 420']};
 let ASIS={fotos:[],lista:null,ver:null,fv:{},env:false};
 function auTabs(){const t=AUV.tab||'aus';return `<div class="au-tabs"><button data-aut="aus" class="${t==='aus'?'on':''}">📊 Ausentismo</button><button data-aut="asis" class="${t==='asis'?'on':''}">📋 Registro de asistencia</button></div>`}
 function pintarAus(){
