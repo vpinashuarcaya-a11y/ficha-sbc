@@ -17,6 +17,23 @@
 #aus-root .au-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 #aus-root .au-chips select,#aus-root .au-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px}
 #aus-root .au-chips select option{color:#1A2233}
+#aus-root .au-tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+#aus-root .au-tabs button{flex:1;min-width:150px;border:1px solid var(--ln);background:#fff;border-radius:12px;padding:11px 12px;font:inherit;font-weight:700;font-size:14.5px;color:#1F3864;cursor:pointer}
+#aus-root .au-tabs button.on{background:#1F3864;color:#fff;border-color:#1F3864}
+#aus-root .as-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#aus-root .as-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:#44546A}
+#aus-root .as-f input,#aus-root .as-f select,#aus-root .as-f textarea{font:inherit;font-size:15px;padding:9px 10px;border:1px solid #C9D2E0;border-radius:10px;background:#fff;color:#1b1b1b;font-weight:400}
+#aus-root .as-foto{border:2px dashed #9DB0CE;border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:#F5F8FC;font-weight:700;color:#1F3864;margin-top:12px;display:block}
+#aus-root .as-th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#aus-root .as-th div{position:relative}#aus-root .as-th img{width:92px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)}
+#aus-root .as-th button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:24px;height:24px;background:#C0392B;color:#fff;font-weight:800;cursor:pointer}
+#aus-root .as-go{margin-top:14px;width:100%;border:0;border-radius:12px;padding:13px;background:#F2B632;color:#1b1b1b;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+#aus-root .as-go:disabled{opacity:.55}
+#aus-root .as-row{border-top:1px solid var(--ln);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#aus-root .as-row .x{flex:1;min-width:200px}#aus-root .as-row .x b{color:#1F3864}
+#aus-root .as-st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+#aus-root .as-ver{border:1px solid #C9D2E0;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+#aus-root .as-big img{width:100%;max-width:900px;display:block;margin:8px auto;border-radius:8px;border:1px solid var(--ln)}
 #aus-root .au-card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px 18px;margin-bottom:12px}
 #aus-root h3{font-size:16.5px;margin:0 0 2px}#aus-root .au-hs{font-size:13px;color:var(--mu);margin:0 0 12px}
 #aus-root .au-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -2451,7 +2468,69 @@ function auCada(t,p){if(!t)return 'Hoy no faltó nadie.';const d=t*10/p;if(d>=0.
 function auSaludo(){const h=new Date().getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}
 function auUniv(){return !!(USER&&((USER.rol==='gerencia'&&/[A-Z]/i.test(USER.dni||''))||(USER.rol==='admin'&&VISTA_SEG==='copsem')))}
 function auNombre(){if(!USER)return '';if(auUniv())return 'equipo COPSEM';if(USER.rol==='admin'&&VISTA_SEG)return 'Ing. Elvis Arias';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
+
+/* ---------- Registro de asistencia de los jefes de guardia (hojas escaneadas) ---------- */
+let ASIS={fotos:[],lista:null,ver:null,fv:{},env:false};
+function auTabs(){const t=AUV.tab||'aus';return `<div class="au-tabs"><button data-aut="aus" class="${t==='aus'?'on':''}">📊 Ausentismo</button><button data-aut="asis" class="${t==='asis'?'on':''}">📋 Registro de asistencia</button></div>`}
 function pintarAus(){
+  if(AUV.tab==='asis')pintarAsis();else pintarAus0();
+  const R=$('#aus-root');if(!R)return;R.insertAdjacentHTML('afterbegin',auTabs());
+  R.querySelectorAll('[data-aut]').forEach(b=>b.onclick=()=>{AUV.tab=b.dataset.aut;pintarAus();window.scrollTo(0,0)});
+}
+function asisHoy(){const d=HOY,p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function asisDef(){const h=new Date().getHours(),noche=h>=18||h<6;const k=noche?'TN':'TD';const g=['A','B','C'].find(x=>{const t=turnoDe(x);return t&&t.k===k})||'';return {g,t:noche?'Noche':'Día'}}
+function asisComp(f){return new Promise(ok=>{const img=new Image();img.onload=()=>{const m=1800,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>ok('');img.src=URL.createObjectURL(f)})}
+const ASIS_EST={PENDIENTE:['⏳ Recibida · por procesar','#FFF4D6','#7A5A00'],PROCESADO:['✅ Procesada','#E3F4E8','#1E7B3C'],OBSERVADO:['⚠ Observada','#FDE5E2','#A93226']};
+function asisFila(r){const e=ASIS_EST[r.e]||[esc(r.e||''),'#eee','#333'];const f=String(r.f||'').split('-').reverse().join('/');
+  return `<div class="as-row"><div class="x"><b>${esc(f)} · Guardia ${esc(r.g)} · ${esc(r.t||'')}</b><div class="au-hs">${esc(r.z||'')}${r.j?' · Jefe: '+esc(r.j):''}${r.p?' · '+esc(r.p)+' presentes':''} · ${r.n} hoja${r.n===1?'':'s'}</div></div><span class="as-st" style="background:${e[1]};color:${e[2]}">${e[0]}</span><button class="as-ver" data-asv="${esc(r.id)}">${ASIS.ver===r.id?'Ocultar':'Ver hojas'}</button></div>${ASIS.ver===r.id?`<div class="as-big">${ASIS.fv[r.id]?ASIS.fv[r.id].map(u=>`<img src="${u}" alt="Hoja escaneada">`).join(''):'<div class="au-hs">Cargando hojas…</div>'}</div>`:''}`}
+function pintarAsis(){
+  const R=$('#aus-root');if(!R)return;const d=asisDef();const v=ASIS.form||{f:asisHoy(),g:d.g,t:d.t,z:'',j:'',s:'',p:'',o:''};ASIS.form=v;
+  const op=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
+  let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div></div>
+  <h2>Registro de control de asistencia</h2><div class="s">El jefe de guardia toma foto a su hoja de asistencia al final de la guardia y la envía aquí. Se cruza con la distribución y con casa de lámparas.</div></div>
+  <div class="au-card"><b style="font-size:16px;color:#1F3864">1. Datos de la hoja</b>
+  <div class="as-f" style="margin-top:10px">
+   <label>Fecha<input type="date" id="as-f" value="${esc(v.f)}"></label>
+   <label>Guardia<select id="as-g"><option value="">—</option>${op(['A','B','C'],v.g)}</select></label>
+   <label>Turno<select id="as-t">${op(['Día','Noche'],v.t)}</select></label>
+   <label>Zona<select id="as-z"><option value="">—</option>${op(['Acchilla','Estela','Rosario','Superficie'],v.z)}</select></label>
+   <label>Jefe de guardia<input id="as-j" value="${esc(v.j)}" placeholder="Apellidos y nombres"></label>
+   <label>Supervisor<input id="as-s" value="${esc(v.s)}" placeholder="Opcional"></label>
+   <label>N° que asistieron<input id="as-p" type="number" min="0" max="400" inputmode="numeric" value="${esc(v.p)}" placeholder="Opcional"></label>
+  </div>
+  <b style="font-size:16px;color:#1F3864;display:block;margin-top:16px">2. Foto de la hoja (todas las páginas)</b>
+  <label class="as-foto" for="as-in">📷 Tomar foto o elegir imagen<div class="au-hs" style="font-weight:400;margin-top:4px">Hoja completa, de frente, con buena luz y sin sombras. Hasta 6 fotos.</div></label>
+  <input id="as-in" type="file" accept="image/*" capture="environment" multiple hidden>
+  <div class="as-th">${ASIS.fotos.map((u,i)=>`<div><img src="${u}" alt="Hoja ${i+1}"><button data-asx="${i}" aria-label="Quitar">×</button></div>`).join('')}</div>
+  <label class="as-f" style="display:block;margin-top:12px"><label>Observaciones<textarea id="as-o" rows="2" placeholder="Opcional">${esc(v.o)}</textarea></label></label>
+  <button class="as-go" id="as-go" ${ASIS.env?'disabled':''}>${ASIS.env?'Enviando…':'Enviar hoja de asistencia'}</button>
+  <div id="as-err" style="color:#A93226;font-weight:700;margin-top:8px"></div></div>
+  <div class="au-card"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:16px;color:#1F3864;flex:1">Hojas enviadas</b><button class="as-ver" id="as-rf">⟳</button></div>
+  ${ASIS.lista===null?'<div class="au-hs" style="margin-top:8px">Cargando…</div>':ASIS.lista.length?ASIS.lista.map(asisFila).join(''):'<div class="au-hs" style="margin-top:8px">Todavía no se ha enviado ninguna hoja.</div>'}</div>`;
+  R.innerHTML=h;
+  const sv=()=>{ASIS.form={f:$('#as-f').value,g:$('#as-g').value,t:$('#as-t').value,z:$('#as-z').value,j:$('#as-j').value,s:$('#as-s').value,p:$('#as-p').value,o:$('#as-o').value}};
+  R.querySelectorAll('#as-f,#as-g,#as-t,#as-z,#as-j,#as-s,#as-p,#as-o').forEach(e=>e.oninput=e.onchange=sv);
+  $('#as-in').onchange=async e=>{sv();const fs=[...e.target.files].slice(0,6-ASIS.fotos.length);for(const f of fs){const u=await asisComp(f);if(u)ASIS.fotos.push(u)}pintarAus()};
+  R.querySelectorAll('[data-asx]').forEach(b=>b.onclick=()=>{sv();ASIS.fotos.splice(+b.dataset.asx,1);pintarAus()});
+  R.querySelectorAll('[data-asv]').forEach(b=>b.onclick=async()=>{sv();const id=b.dataset.asv;ASIS.ver=ASIS.ver===id?null:id;pintarAus();if(ASIS.ver&&!ASIS.fv[id]){const r=await api({a:'asisFoto',id},60000);ASIS.fv[id]=r.ok?r.fotos:[];if(ASIS.ver===id)pintarAus()}});
+  $('#as-rf').onclick=()=>{sv();asisCargar()};
+  $('#as-go').onclick=asisEnviar;
+  if(ASIS.lista===null&&!ASIS._c){ASIS._c=1;asisCargar()}
+}
+async function asisCargar(){const r=await api({a:'asisLista'},30000);ASIS._c=0;if(r.ok)ASIS.lista=r.lista;else if(ASIS.lista===null)ASIS.lista=[];if(AUV.tab==='asis'&&$('#v-aus').classList.contains('on'))pintarAus()}
+async function asisEnviar(){
+  const v=ASIS.form,err=t=>{$('#as-err').textContent=t};
+  if(!v.f||!v.g||!v.z)return err('Completa fecha, guardia y zona.');
+  if(!ASIS.fotos.length)return err('Agrega la foto de la hoja de asistencia.');
+  if(!navigator.onLine)return err('Sin señal. Envíala cuando tengas conexión.');
+  ASIS.env=true;pintarAus();
+  const id=ASIS.id||(ASIS.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+  const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},120000);
+  ASIS.env=false;
+  if(r.ok){ASIS.lista=r.lista;ASIS.fotos=[];ASIS.id=null;ASIS.form={...v,j:v.j,s:v.s,p:'',o:''};toast('Hoja de asistencia enviada ✔');pintarAus()}
+  else{pintarAus();$('#as-err').textContent=r.error||'No se pudo enviar. Intenta de nuevo.'}
+}
+function pintarAus0(){
   const R=$('#aus-root');if(!R)return;const D=auDia();
   if(!D){R.innerHTML=`<div class="au-top">${AU_LOGO(40)}<h2>Ausentismo diario</h2><div class="s">Aún no hay reportes de casa de lámparas cargados.</div></div>`;return}
   const T=auTodo(),pc=T.t*100/T.pr,s=ausem(pc),f=T.m.F||0,gr=auGs().filter(g=>D.rep[g]);
