@@ -2463,47 +2463,94 @@ function auGuardias(D){const hoy=new Date();return `<div class="au-gs">${['A','B
   <div style="font-size:13px;margin-top:6px">${r?`Último dato: <b>${esc(r._dia||'')} ${esc(r._f)}</b> · turno ${esc((r._t||'').toLowerCase())}`:'Aún no tiene reportes cargados'}</div>
   ${r&&r.cargado?`<div style="font-size:12px;color:var(--mu)">Subido el ${esc(r.cargado)}</div>`:''}<div style="margin-top:8px">${est}</div>${r&&r.lista?`<button class="au-inf" onclick="auInforme('${g}','${esc((D.rep[g]&&D.rep[g]._f)||r._f)}')">📄 Informe completo de la guardia</button>`:''}</div>`}).join('')}</div>`}
 function auInforme(g,f){
-  const ds=auDias(),dd=ds.find(x=>x.f===f&&x.rep[g])||ds.slice().reverse().find(x=>x.rep[g]);if(!dd)return;
-  const r=dd.rep[g],L=r.lista||[],M=r.memo||{},t=(r.turno||'').toLowerCase(),pc=x=>aufx(x)+' %';
-  const nom=k=>(AU_MOT[k]||[k])[0],TT=s=>tit(String(s||'').replace(/\(NUEVO\)/i,'')).trim();
+  const ds=auDias(),di=(()=>{let i=ds.findIndex(x=>x.f===f&&x.rep[g]);if(i<0)for(let j=ds.length-1;j>=0;j--)if(ds[j].rep[g]){i=j;break}return i})();if(di<0)return;
+  const dd=ds[di],r=dd.rep[g],L=r.lista||[],M=r.memo||{},t=(r.turno||'').toLowerCase(),pc=x=>aufx(x)+' %';
+  let prev=null;for(let j=di-1;j>=0;j--)if(ds[j].rep[g]&&ds[j].rep[g].lista){prev=ds[j];break}
+  const nom=k=>(AU_MOT[k]||[k])[0],TT=s=>tit(String(s||'').replace(/\(NUEVO\)/i,'')).trim(),nk=s=>String(s||'').toUpperCase().replace(/\(NUEVO\)/,'').replace(/[^A-ZÑ ]/g,'').trim();
   const DES={F:'No vino y no avisó.',SUB:'Con subsidio (incapacidad prolongada). No cuenta como ausencia del día.',DM:'Con descanso médico.',PSG:'Pidió permiso sin goce de haber.',PCG:'Con permiso con goce de haber.',LS:'Con licencia sindical.',EMO:'Fue a su examen médico ocupacional.',AMED:'Fue a atención médica.',VAC:'De vacaciones. No cuenta como ausencia del día.',HOSP:'Hospitalizado.',LPAT:'Con licencia por paternidad.',PAUT:'Con permiso de su jefatura.',LCOM:'Con licencia comunal.',PFAM:'Con permiso por salud de un familiar.',REN:'Renunció.'};
-  const COL={F:'#C0392B',SUB:'#8C96A8',VAC:'#8C96A8'};
+  const COL={F:'#C0392B',SUB:'#8C96A8',VAC:'#8C96A8'},esDia=l=>l[3]!=='SUB'&&l[3]!=='VAC';
+  const sem=p=>p<5?['🟢 Normal','#1E7B3C','#E3F4E8']:p<=10?['🟡 Atención','#8A5A00','#FFF4D6']:['🔴 Crítico','#A93226','#FDE5E2'];
   const cnt={};L.forEach(l=>cnt[l[3]]=(cnt[l[3]]||0)+1);
   const sub=M.subsidios??(cnt.SUB||0),vac=M.vacacionistas??(cnt.VAC||0);if(!cnt.VAC&&vac)cnt.VAC=vac;
-  const prog=M.programados||0,ing=M.ingresantes??(prog?prog-L.length:0),noIng=prog-ing,aus=M.ausencias??(L.length-(cnt.SUB||0));
-  const fal=L.filter(l=>l[3]==='F'),ord=Object.keys(cnt).sort((a,b)=>(a==='F'?-1:b==='F'?1:0)||cnt[b]-cnt[a]);
-  const max=Math.max(...Object.values(cnt),1);
-  const donde=l=>l[5]?`${esc(l[5])}${l[6]&&!/^[A-ZÁÉÍÓÚÑ ]+$/.test(l[6])?' · '+esc(l[6]):''}${l[7]&&!/^(NO APLICA|0)$/i.test(l[7])?' · <b>'+esc(l[7])+'</b>':''}`:'<i>No figura en la distribución</i>';
-  const zs={};L.forEach(l=>{if(l[3]==='SUB'||l[3]==='VAC')return;const z=l[5]||'Sin zona';zs[z]=zs[z]||{};zs[z][l[3]]=(zs[z][l[3]]||0)+1});
-  const labs=(r.labs||[]).slice().sort((a,b)=>(b[3]/b[4])-(a[3]/a[4])||b[3]-a[3]);
-  const css=`*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0 auto;padding:22px;color:#1d2433;font-size:14px;line-height:1.45;max-width:880px;background:#fff}
-  .hd{background:#1F3864;color:#fff;border-radius:14px;padding:18px 20px}.hd small{opacity:.8}.hd h1{margin:4px 0 2px;font-size:24px}
-  .big{font-size:17px;margin:16px 0 6px;padding:14px 16px;border-left:5px solid #F2B632;background:#FFF9E8;border-radius:8px}
+  const prog=M.programados||0,ing=M.ingresantes??(prog?prog-L.length:0),noIng=prog-ing,aus=M.ausencias??L.filter(esDia).length;
+  const fal=L.filter(l=>l[3]==='F'),ord=Object.keys(cnt).sort((a,b)=>(a==='F'?-1:b==='F'?1:0)||cnt[b]-cnt[a]),max=Math.max(...Object.values(cnt),1);
+  const pAus=prog?aus*100/prog:0,S=sem(pAus);
+  // reincidencia: faltas de esta persona en reportes anteriores
+  const reinc=l=>{const k=nk(l[2]),o=[];for(let j=0;j<di;j++)for(const G in ds[j].rep)(ds[j].rep[G].lista||[]).forEach(x=>{if(x[3]==='F'&&(nk(x[2])===k||(x[1]&&x[1]===l[1])))o.push(ds[j].f.slice(0,5))});return [...new Set(o)]};
+  const donde=l=>l[5]?(l[8]!=='op'?`${esc(l[5])} <span class="nt">(ya figuraba fuera de operación)</span>`:`${esc(l[5])}${l[6]&&!/^[A-ZÁÉÍÓÚÑ ]+$/.test(l[6])?' · '+esc(l[6]):''}${l[7]&&!/^(NO APLICA|0)$/i.test(l[7])?' · <b>'+esc(l[7])+'</b>':''}`):'<i>No figura en la distribución</i>';
+  // casas de lámparas
+  const cas=[...new Set(L.map(l=>l[0]).filter(Boolean))];
+  // zona × actividad (solo personal operativo)
+  const P=(DATA.AUS.prog||{})[g]||{},ZA={};Object.keys(P).forEach(k=>{const[z,a]=k.split('|');ZA[z]=ZA[z]||{};ZA[z][a]={p:P[k],a:0,f:0}});
+  L.filter(l=>l[8]==='op'&&esDia(l)).forEach(l=>{const z=l[5],a=l[6];ZA[z]=ZA[z]||{};ZA[z][a]=ZA[z][a]||{p:0,a:0,f:0};ZA[z][a].a++;if(l[3]==='F')ZA[z][a].f++});
+  const zt=z=>Object.values(ZA[z]).reduce((o,v)=>({p:o.p+v.p,a:o.a+v.a,f:o.f+v.f}),{p:0,a:0,f:0});
+  const zon=Object.keys(ZA).sort((a,b)=>zt(b).a-zt(a).a),opT=zon.reduce((o,z)=>{const x=zt(z);return{p:o.p+x.p,a:o.a+x.a,f:o.f+x.f}},{p:0,a:0,f:0});
+  const fuera=L.filter(l=>l[8]==='fuera'&&esDia(l)).length,noDist=L.filter(l=>l[8]==='no').length;
+  const labs=(r.labs||[]).slice().sort((a,b)=>(b[3]/b[4])-(a[3]/a[4])||b[3]-a[3]),sinP=labs.filter(l=>l[3]===l[4]);
+  // comparación
+  let cmp='';if(prev){const pr=prev.rep[g],pm=pr.memo||{},pl=pr.lista||[],pa=pm.ausencias??pl.filter(esDia).length,pf=pl.filter(l=>l[3]==='F').length,pp=pm.programados||0;
+    const fl=(a,b)=>a>b?`<b style="color:#C0392B">▲ subió ${a-b}</b>`:a<b?`<b style="color:#1E7B3C">▼ bajó ${b-a}</b>`:'= igual';
+    cmp=`<table><tr><th></th><th>${esc(prev.f)} (${esc((pr.turno||'').toLowerCase())})</th><th>${esc(dd.f)} (${esc(t)})</th><th>Cambio</th></tr>
+    <tr><td>Programados</td><td>${pp||'—'}</td><td>${prog||'—'}</td><td></td></tr>
+    <tr><td>Ausentes del día</td><td>${pa}${pp?' ('+pc(pa*100/pp)+')':''}</td><td>${aus}${prog?' ('+pc(pAus)+')':''}</td><td>${fl(aus,pa)}</td></tr>
+    <tr><td>Faltas</td><td>${pf}</td><td>${fal.length}</td><td>${fl(fal.length,pf)}</td></tr></table>`}
+  // conclusiones
+  const cand=Object.keys(cnt).filter(k=>k!=='SUB'&&k!=='VAC'),mx=Math.max(0,...cand.map(k=>cnt[k])),tops=cand.filter(k=>cnt[k]===mx),top=tops[0],zMax=zon.find(z=>zt(z).a>0),fz={};fal.forEach(l=>{const k=(l[5]||'sin zona')+(l[6]&&!/^[A-ZÁÉÍÓÚÑ ]+$/.test(l[6])?' – '+l[6]:'');fz[k]=(fz[k]||0)+1});
+  const fzTop=Object.entries(fz).sort((a,b)=>b[1]-a[1])[0],rein=fal.map(l=>[l,reinc(l)]).filter(x=>x[1].length);
+  const con=[`El ausentismo del día de la guardia ${g} fue <b>${pc(pAus)}</b> (${aus} de ${prog}), nivel <b>${S[0].slice(2)}</b>.`,
+    top?(tops.length>1?`Las causas más frecuentes fueron <b>${tops.map(k=>esc(nom(k).toLowerCase())).join('</b> y <b>')}</b> (${mx} personas cada una).`:`La causa más frecuente fue <b>${esc(nom(top).toLowerCase())}</b> (${mx} ${mx===1?'persona':'personas'}).`):'',
+    fal.length?`Hubo <b>${fal.length} ${fal.length===1?'falta':'faltas'}</b>${fzTop&&fzTop[1]>1?`, ${fzTop[1]} de ellas en <b>${esc(fzTop[0])}</b>`:''}.`:'No hubo faltas.',
+    zMax?`La zona con más ausentes operativos fue <b>${esc(zMax)}</b> (${zt(zMax).a} de ${zt(zMax).p}).`:'',
+    sinP.length?`<b>${sinP.length} labor${sinP.length===1?'':'es'}</b> se quedaron sin su personal asignado.`:'Ninguna labor se quedó sin su personal asignado.',
+    rein.length?(rein.length===1?`<b>1 trabajador</b> ya había faltado antes (reincidencia): ${esc(TT(rein[0][0][2]))}.`:`<b>${rein.length} trabajadores</b> ya habían faltado antes (reincidencia).`):''].filter(Boolean);
+  const rec=[fal.length?`Entrevista de retorno (SBC) con los ${fal.length} trabajadores que faltaron, para conocer la causa y reforzar el compromiso con la guardia.`:'',
+    fal.some(l=>l[4]&&!/injustific/i.test(l[4])&&!/renunc/i.test(l[4]))?'Coordinar con Bienestar Social el seguimiento de los casos con motivo personal (familia, movilidad).':'',
+    fal.some(l=>/injustific/i.test(l[4]||''))?'Aplicar el procedimiento de RR.HH. a las faltas injustificadas y comunicarlo al jefe de guardia.':'',
+    rein.length?'Prioridad a los reincidentes: conversación individual con el jefe de guardia y Psicología.':'',
+    sinP.length||labs.length?'Revisar con el jefe de guardia cómo se cubrieron las labores con menos personal (reubicación) antes de iniciar la tarea.':'',
+    fal.some(l=>/renunc/i.test(l[4]||''))||noDist?'Informar a RR.HH. los ingresos y renuncias para actualizar la distribución de personal.':''].filter(Boolean);
+  const css=`*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0 auto;padding:22px;color:#1d2433;font-size:14px;line-height:1.45;max-width:900px;background:#fff}
+  .hd{background:#1F3864;color:#fff;border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.hd small{opacity:.8}.hd h1{margin:4px 0 2px;font-size:24px}.sm{border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px}
+  .big{font-size:16.5px;margin:16px 0 6px;padding:14px 16px;border-left:5px solid #F2B632;background:#FFF9E8;border-radius:8px}
   .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.kp div{border:1px solid #DDE3EC;border-radius:12px;padding:12px;text-align:center}.kp b{display:block;font-size:28px;line-height:1.1}.kp span{font-size:12.5px;color:#5E6A82}
-  h2{font-size:17px;color:#1F3864;margin:26px 0 10px;display:flex;align-items:center;gap:8px}h2 i{font-style:normal;background:#1F3864;color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:13px}
-  .br{display:grid;grid-template-columns:200px 1fr 40px;gap:10px;align-items:center;margin:7px 0}.br .bar{height:16px;border-radius:8px;background:#EEF1F6;overflow:hidden}.br .bar div{height:100%;border-radius:8px}.br small{display:block;color:#5E6A82;font-size:11.5px}
-  .fc{border:1px solid #F3C4BE;background:#FDF1EF;border-radius:12px;padding:11px 14px;margin:8px 0;display:grid;grid-template-columns:30px 1fr;gap:10px}.fc .n{background:#C0392B;color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700}.fc .m{margin-top:4px;font-weight:700;color:#A93226}
-  .zn{border:1px solid #DDE3EC;border-radius:12px;padding:11px 14px;margin:8px 0}.tg{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;margin:3px 4px 0 0;background:#EEF1F6}.tg.f{background:#FDECEA;color:#A93226;font-weight:700}
-  table{border-collapse:collapse;width:100%}th{text-align:left;font-size:12px;color:#5E6A82;border-bottom:2px solid #DDE3EC;padding:6px}td{border-bottom:1px solid #EEF1F6;padding:6px;vertical-align:top}
-  .gp{background:#F5F8FC;font-weight:700;color:#1F3864}.nt{color:#5E6A82;font-size:12.5px}.ok{color:#1E7B3C;font-weight:700}
+  h2{font-size:17px;color:#1F3864;margin:28px 0 4px;display:flex;align-items:center;gap:8px;border-bottom:2px solid #EEF1F6;padding-bottom:5px}h2 i{font-style:normal;background:#1F3864;color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:13px;flex:none}
+  .ex{color:#5E6A82;font-size:12.5px;margin:2px 0 10px}
+  .br{display:grid;grid-template-columns:210px 1fr 70px;gap:10px;align-items:center;margin:7px 0}.br .bar{height:16px;border-radius:8px;background:#EEF1F6;overflow:hidden}.br .bar div{height:100%;border-radius:8px}.br small{display:block;color:#5E6A82;font-size:11.5px}
+  .fc{border:1px solid #F3C4BE;background:#FDF1EF;border-radius:12px;padding:11px 14px;margin:8px 0;display:grid;grid-template-columns:30px 1fr;gap:10px}.fc .n{background:#C0392B;color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700}.fc .m{margin-top:4px;font-weight:700;color:#A93226}.rz{display:inline-block;background:#7A1F16;color:#fff;border-radius:6px;padding:1px 7px;font-size:11.5px;margin-left:6px}
+  table{border-collapse:collapse;width:100%;margin:6px 0}th{text-align:left;font-size:12px;color:#5E6A82;border-bottom:2px solid #DDE3EC;padding:6px}td{border-bottom:1px solid #EEF1F6;padding:6px;vertical-align:top}td.c,th.c{text-align:center}
+  .gp td{background:#F5F8FC;font-weight:700;color:#1F3864}.tz td{font-weight:700;background:#FAFBFD}.nt{color:#5E6A82;font-size:12.5px}.ok{color:#1E7B3C;font-weight:700}
+  .bx{border-radius:12px;padding:12px 16px;margin:8px 0}.bx li{margin:5px 0}.c1{background:#F5F8FC;border:1px solid #DDE3EC}.c2{background:#EFF8F1;border:1px solid #CBE7D3}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
   .pr{position:fixed;right:16px;bottom:16px;background:#1F3864;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
-  @media print{.pr{display:none}body{padding:0}h2{break-after:avoid}.fc,.zn{break-inside:avoid}}
-  @media(max-width:620px){body{padding:12px}.kp{grid-template-columns:repeat(2,1fr)}.br{grid-template-columns:120px 1fr 30px}}`;
+  @media print{.pr{display:none}body{padding:0}h2{break-after:avoid}.fc,.bx,tr{break-inside:avoid}}
+  @media(max-width:620px){body{padding:12px}.kp{grid-template-columns:repeat(2,1fr)}.br{grid-template-columns:120px 1fr 56px}td,th{padding:4px;font-size:12px}}`;
+  const pl=(a,p)=>{if(!p)return '—';const x=a*100/p,s=sem(x);return `<span class="pill" style="background:${s[2]};color:${s[1]}">${pc(x)}</span>`};
+  let n=0;const H=(tx,ex)=>`<h2><i>${++n}</i>${tx}</h2>${ex?`<div class="ex">${ex}</div>`:''}`;
   let h=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausentismo Guardia ${g} · ${esc(dd.f)}</title><style>${css}</style></head><body>
-  <div class="hd"><small>COPSEM · U.M. Julcani · Informe de ausentismo</small><h1>Guardia ${g} · ${esc(dd.dia||'')} ${esc(dd.f)}</h1><div>Turno ${esc(t)} · Fuente: casa de lámparas${r.justificado?' y Bienestar Social':''}</div></div>
+  <div class="hd"><div><small>COPSEM · U.M. Julcani · Informe de ausentismo</small><h1>Guardia ${g} · ${esc(dd.dia||'')} ${esc(dd.f)}</h1><div>Turno ${esc(t)} · Fuente: casa de lámparas${cas.length?' ('+cas.map(esc).join(' y ')+')':''}${r.justificado?' y Bienestar Social':''}</div></div><span class="sm" style="background:${S[2]};color:${S[1]}">${S[0]} · ${pc(pAus)}</span></div>
   <div class="big">De <b>${prog}</b> trabajadores programados, <b>ingresaron ${ing}</b>${prog?' ('+pc(ing*100/prog)+')':''}. No ingresaron <b>${noIng}</b>: ${sub} con subsidio, ${vac} de vacaciones y <b>${aus} ausentes del día</b>. De esos ${aus}, <b style="color:#C0392B">${fal.length} ${fal.length===1?'fue falta':'fueron faltas'}</b> y ${aus-fal.length} tenían permiso, licencia o descanso médico.</div>
-  <div class="kp"><div><b>${prog}</b><span>Programados</span></div><div><b style="color:#1E7B3C">${ing}</b><span>Ingresaron</span></div><div><b style="color:#B7791F">${aus}</b><span>Ausentes del día${prog?'<br>'+pc(aus*100/prog):''}</span></div><div><b style="color:#C0392B">${fal.length}</b><span>Faltas${prog?'<br>'+pc(fal.length*100/prog):''}</span></div></div>
-  <h2><i>1</i>¿Por qué no ingresaron?</h2>
-  ${ord.map(k=>`<div class="br"><div><b>${esc(nom(k))}</b><small>${esc(DES[k]||'')}</small></div><div class="bar"><div style="width:${cnt[k]*100/max}%;background:${COL[k]||'#2F6FDE'}"></div></div><b style="text-align:right">${cnt[k]}</b></div>`).join('')}
-  <h2><i>2</i>Faltas: ${fal.length} ${fal.length===1?'trabajador':'trabajadores'}</h2>
-  ${fal.length?fal.map((l,i)=>`<div class="fc"><div class="n">${i+1}</div><div><b>${esc(TT(l[2]))}</b> <span class="nt">· Lámpara ${esc(l[1])}${l[0]?' · Casa de lámparas '+esc(l[0]):''}</span><div>${donde(l)}</div><div class="m">${l[4]?'Motivo (Bienestar Social): '+esc(l[4]):'Sin justificación'}</div></div></div>`).join(''):'<div class="ok">✔ No hubo faltas en esta guardia.</div>'}
-  <h2><i>3</i>¿Dónde se notó? (sin subsidios ni vacaciones)</h2>
-  ${Object.keys(zs).sort((a,b)=>ausum(zs[b])-ausum(zs[a])).map(z=>`<div class="zn"><b>${esc(z)}</b>: ${ausum(zs[z])} ausente${ausum(zs[z])===1?'':'s'}<div>${Object.keys(zs[z]).sort((a,b)=>(a==='F'?-1:b==='F'?1:0)||zs[z][b]-zs[z][a]).map(k=>`<span class="tg ${k==='F'?'f':''}">${esc(nom(k))}: ${zs[z][k]}</span>`).join('')}</div></div>`).join('')}
-  ${labs.length?`<p style="margin:14px 0 6px"><b>Labores que trabajaron con menos gente:</b></p><table><tr><th>Labor</th><th>Zona</th><th>Tipo</th><th>Faltaron</th></tr>${labs.map(l=>`<tr><td><b>${esc(l[2])}</b></td><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td>${l[3]} de ${l[4]}${l[3]===l[4]?' <b style="color:#C0392B">· sin personal</b>':''}</td></tr>`).join('')}</table>`:''}
-  <h2><i>4</i>Lista completa</h2>
-  <table><tr><th>N°</th><th>Trabajador</th><th>Lámpara</th><th>Dónde trabaja</th>${L.some(l=>l[0])?'<th>Casa de lámparas</th>':''}</tr>
-  ${ord.filter(k=>L.some(l=>l[3]===k)).map(k=>`<tr class="gp"><td colspan="5">${esc(nom(k))} (${L.filter(l=>l[3]===k).length})</td></tr>`+L.filter(l=>l[3]===k).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(TT(l[2]))}${l[4]&&k!=='F'?'<br><span class="nt">'+esc(l[4])+'</span>':''}</td><td>${esc(l[1])}</td><td>${donde(l)}</td>${L.some(x=>x[0])?'<td>'+esc(l[0]||'')+'</td>':''}</tr>`).join('')).join('')}</table>
+  <div class="kp"><div><b>${prog}</b><span>Programados</span></div><div><b style="color:#1E7B3C">${ing}</b><span>Ingresaron</span></div><div><b style="color:#B7791F">${aus}</b><span>Ausentes del día${prog?'<br>'+pc(pAus):''}</span></div><div><b style="color:#C0392B">${fal.length}</b><span>Faltas${prog?'<br>'+pc(fal.length*100/prog):''}</span></div></div>
+  <p class="nt"><b>Cómo leer el semáforo:</b> 🟢 menos de 5 % de ausentes del día · 🟡 de 5 % a 10 % · 🔴 más de 10 %. "Ausentes del día" no incluye subsidios ni vacaciones, igual que el memorando de casa de lámparas. El tablero principal mide solo al personal <b>operativo</b> de la distribución (punto «Impacto en la operación»: ${pc(opT.p?opT.a*100/opT.p:0)}), por eso su porcentaje puede ser algo distinto.</p>
+  ${H('Conclusiones y recomendaciones')}
+  <div class="bx c1"><b>Lo más importante</b><ul>${con.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <div class="bx c2"><b>Qué se recomienda hacer</b><ul>${rec.map(x=>`<li>${x}</li>`).join('')||'<li>Mantener el seguimiento diario.</li>'}</ul></div>
+  ${H('¿Por qué no ingresaron?','Todas las personas que no ingresaron, agrupadas por motivo. El porcentaje es sobre los programados.')}
+  ${ord.map(k=>`<div class="br"><div><b>${esc(nom(k))}</b><small>${esc(DES[k]||'')}</small></div><div class="bar"><div style="width:${cnt[k]*100/max}%;background:${COL[k]||'#2F6FDE'}"></div></div><b style="text-align:right">${cnt[k]}${prog?` <span class="nt">${pc(cnt[k]*100/prog)}</span>`:''}</b></div>`).join('')}
+  ${H(`Faltas: ${fal.length} ${fal.length===1?'trabajador':'trabajadores'}`,'Personas que no vinieron y no avisaron. Se indica dónde trabajan, el motivo que informó Bienestar Social y si ya habían faltado antes.')}
+  ${fal.length?fal.map((l,i)=>{const rz=reinc(l);return `<div class="fc"><div class="n">${i+1}</div><div><b>${esc(TT(l[2]))}</b>${rz.length?`<span class="rz">Reincidente · faltó el ${rz.join(', ')}</span>`:''} <span class="nt">· Lámpara ${esc(l[1])}${l[0]?' · Casa de lámparas '+esc(l[0]):''}</span><div>Trabaja en: ${donde(l)}</div><div class="m">${l[4]?'Motivo (Bienestar Social): '+esc(l[4]):'Sin justificación'}</div></div></div>`}).join(''):'<div class="ok">✔ No hubo faltas en esta guardia.</div>'}
+  ${cas.length>1?H('Por casa de lámparas','Lo que reportó cada casa de lámparas.')+`<table><tr><th>Casa de lámparas</th><th class="c">Listados</th><th class="c">Subsidio</th><th class="c">Ausentes del día</th><th class="c">Faltas</th></tr>${cas.map(c=>{const x=L.filter(l=>l[0]===c);return `<tr><td><b>${esc(c)}</b></td><td class="c">${x.length}</td><td class="c">${x.filter(l=>l[3]==='SUB').length}</td><td class="c">${x.filter(esDia).length}</td><td class="c"><b style="color:${x.some(l=>l[3]==='F')?'#C0392B':'inherit'}">${x.filter(l=>l[3]==='F').length}</b></td></tr>`}).join('')}<tr class="tz"><td>Total</td><td class="c">${L.length}</td><td class="c">${cnt.SUB||0}</td><td class="c">${L.filter(esDia).length}</td><td class="c">${fal.length}</td></tr></table>`:''}
+  ${H('Impacto en la operación por zona y actividad',`Solo personal <b>operativo</b> según ${esc(DATA.AUS.base||'la distribución')}: cuántos estaban programados en cada zona y actividad, y cuántos faltaron ese día. ${fuera?`Otras ${fuera} personas ausentes ya figuraban fuera de operación en la distribución (descanso médico, permisos, etc.) y no se cuentan aquí.`:''}`)}
+  <table><tr><th>Zona / actividad</th><th class="c">Programados</th><th class="c">Ausentes</th><th class="c">Faltas</th><th class="c">% ausentismo</th></tr>
+  ${zon.map(z=>{const T=zt(z);return `<tr class="tz"><td>${esc(z)}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td class="c">${T.f||''}</td><td class="c">${pl(T.a,T.p)}</td></tr>`+Object.keys(ZA[z]).sort((a,b)=>ZA[z][b].a-ZA[z][a].a||ZA[z][b].p-ZA[z][a].p).map(a=>{const v=ZA[z][a];return `<tr><td style="padding-left:20px">${esc(a)}</td><td class="c">${v.p}</td><td class="c">${v.a||'·'}</td><td class="c">${v.f?'<b style="color:#C0392B">'+v.f+'</b>':''}</td><td class="c">${v.a?pl(v.a,v.p):'<span class="nt">0 %</span>'}</td></tr>`}).join('')}).join('')}
+  <tr class="gp"><td>Total operativo</td><td class="c">${opT.p}</td><td class="c">${opT.a}</td><td class="c">${opT.f}</td><td class="c">${pl(opT.a,opT.p)}</td></tr></table>
+  ${labs.length?H('Labores que trabajaron con menos gente','Labores de producción, avance, preparación y desarrollo donde faltó al menos una persona asignada.')+`<table><tr><th>Labor</th><th>Zona</th><th>Tipo de trabajo</th><th class="c">Faltaron</th><th>Situación</th></tr>${labs.map(l=>`<tr><td><b>${esc(l[2])}</b></td><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td class="c">${l[3]} de ${l[4]}</td><td>${l[3]===l[4]?'<b style="color:#C0392B">Sin personal asignado</b>':'Trabajó incompleta'}</td></tr>`).join('')}</table>`:''}
+  ${cmp?H(`Comparación con el reporte anterior de la guardia ${g}`)+cmp:''}
+  ${H('Lista completa','Todas las personas del memorando, agrupadas por motivo.')}
+  <table><tr><th>N°</th><th>Trabajador</th><th>Lámpara</th><th>Dónde trabaja</th>${cas.length?'<th>Casa</th>':''}</tr>
+  ${ord.filter(k=>L.some(l=>l[3]===k)).map(k=>`<tr class="gp"><td colspan="5">${esc(nom(k))} (${L.filter(l=>l[3]===k).length})</td></tr>`+L.filter(l=>l[3]===k).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(TT(l[2]))}${l[4]?'<br><span class="nt">'+esc(l[4])+'</span>':''}</td><td>${esc(l[1])}</td><td>${donde(l)}</td>${cas.length?'<td>'+esc(l[0]||'')+'</td>':''}</tr>`).join('')).join('')}</table>
   ${vac&&!L.some(l=>l[3]==='VAC')?`<p class="nt">Las ${vac} personas de vacaciones figuran solo en el total del memorando (no se listan por nombre).</p>`:''}
+  ${r.calidad||noDist?`<p class="nt"><b>Nota de datos:</b> ${esc(r.calidad||'')}</p>`:''}
+  ${H('Glosario')}<table>${ord.map(k=>`<tr><td style="width:220px"><b>${esc(nom(k))}</b></td><td>${esc(DES[k]||'')}</td></tr>`).join('')}<tr><td><b>Ausentes del día</b></td><td>Todas las ausencias menos subsidios y vacaciones.</td></tr><tr><td><b>Personal operativo</b></td><td>Trabajadores que la distribución tiene asignados a una labor ese día.</td></tr><tr><td><b>Reincidente</b></td><td>Ya tuvo una falta en un reporte anterior cargado en Alerta SBC.</td></tr></table>
   <p class="nt" style="margin-top:20px">Elaborado por Psicología SBC – COPSEM con el memorando de casa de lámparas${r.justificado?' y la información de Bienestar Social':''}, cruzado con ${esc(DATA.AUS.base||'la distribución de personal')}. Generado el ${new Date().toLocaleString('es-PE')}.</p>
   <button class="pr" onclick="print()">🖨 Imprimir / guardar PDF</button></body></html>`;
   const w=window.open('','_blank');if(w){w.document.write(h);w.document.close()}else toast('Permite las ventanas emergentes para ver el informe');
