@@ -2207,9 +2207,14 @@ function pintarZonas(){const L=ZONAS[F.mina]||[];$('#f-zona').innerHTML=L.length
 $('#f-zona').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.zona=b.dataset.v;store.set('fsbc_f',F);pintarZonas();limite=25;pintarInicio()});
 
 /* ---------- servidor ---------- */
-async function api(q,ms){
+async function api(q,ms,_n){
+  const r=await api1(q,ms);
+  if(r&&r.ocupado&&(_n||0)<4){await new Promise(z=>setTimeout(z,1500+Math.random()*2500));return api(q,ms,(_n||0)+1)}
+  return r;
+}
+async function api1(q,ms){
   if(!navigator.onLine)return {ok:false,offline:true,error:'Sin señal'};
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),ms||(q.a==='datos'?45000:12000));
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),ms||(q.a==='datos'?60000:q.a==='login'?40000:15000));
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,token:TOKEN}),redirect:'follow',signal:ctl.signal});
     clearTimeout(tm);
