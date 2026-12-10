@@ -29,6 +29,7 @@
 #aus-root .as-th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #aus-root .as-th div{position:relative}#aus-root .as-th img{width:92px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)}
 #aus-root .as-th button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:24px;height:24px;background:#C0392B;color:#fff;font-weight:800;cursor:pointer}
+#aus-root .as-okc{display:flex;gap:14px;align-items:center;border:2px solid #7CC48F;background:#EFF8F1;flex-wrap:wrap}
 #aus-root .as-go{margin-top:14px;width:100%;border:0;border-radius:12px;padding:13px;background:#F2B632;color:#1b1b1b;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 #aus-root .as-go:disabled{opacity:.55}
 #aus-root .as-row{border-top:1px solid var(--ln);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -2560,6 +2561,11 @@ function pintarAus(){
   const R=$('#aus-root');if(!R)return;R.insertAdjacentHTML('afterbegin',auTabs());
   R.querySelectorAll('[data-aut]').forEach(b=>b.onclick=()=>{AUV.tab=b.dataset.aut;pintarAus();window.scrollTo(0,0)});
 }
+function asisCorte(n){const d=new Date(n);const h9=new Date(d);h9.setHours(9,0,0,0);const h21=new Date(d);h21.setHours(21,0,0,0);
+  if(d<h9)return {t:h9,txt:'9:00 a.m.'};if(d<h21)return {t:h21,txt:'9:00 p.m.'};const m=new Date(h9);m.setDate(m.getDate()+1);return {t:m,txt:'9:00 a.m. de mañana'}}
+function asisCD(){const now=new Date(),c=asisCorte(now),ms=c.t-now,s=Math.max(0,Math.floor(ms/1000)),hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60,p=n=>String(n).padStart(2,'0');
+  const k=ms<=15*60000?['#FDE5E2','#A93226','🔴 ¡Últimos minutos! Envía tu hoja ya']:ms<=60*60000?['#FFF4D6','#8A5A00','🟡 Queda menos de 1 hora']:['#E3F4E8','#1E7B3C','🟢 A tiempo'];
+  return `<div style="background:${k[0]};color:${k[1]};border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:180px"><b style="font-size:15px">⏰ Cierre de envío: ${c.txt}</b><div style="font-size:13px">${k[2]}. Las hojas se procesan a las 9:00 a.m. y 9:00 p.m.</div></div><div style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px">${p(hh)}:${p(mm)}:${p(ss)}</div></div>`}
 function asisHoy(){const d=HOY,p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function asisDef(){const h=new Date().getHours(),noche=h>=18||h<6;const k=noche?'TN':'TD';const g=['A','B','C'].find(x=>{const t=turnoDe(x);return t&&t.k===k})||'';return {g,t:noche?'Noche':'Día'}}
 function asisComp(f){return new Promise(ok=>{const img=new Image();img.onload=()=>{const m=1800,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>ok('');img.src=URL.createObjectURL(f)})}
@@ -2571,6 +2577,8 @@ function pintarAsis(){
   const op=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div></div>
   <h2>Registro de control de asistencia</h2><div class="s">El jefe de guardia toma foto a su hoja de asistencia al final de la guardia y la envía aquí. Se cruza con la distribución y con casa de lámparas.</div></div>
+  ${ASIS.okMsg?`<div class="au-card as-okc"><div style="font-size:40px;line-height:1">✅</div><div style="flex:1"><b style="font-size:18px;color:#1E7B3C">¡Hoja recibida correctamente!</b><div style="margin-top:4px">Se subieron <b>${ASIS.okMsg.n} foto${ASIS.okMsg.n===1?'':'s'}</b> · ${esc(ASIS.okMsg.info)}</div><div class="au-hs" style="margin-top:2px">Recibida a las ${esc(ASIS.okMsg.hora)}. Psicología SBC la procesará en el corte de las ${esc(ASIS.okMsg.corte)}.</div></div><button class="as-ver" id="as-okx">Entendido</button></div>`:''}
+  <div class="as-cd" id="as-cd">${asisCD()}</div>
   <div class="au-card"><b style="font-size:16px;color:#1F3864">1. Datos de la hoja</b>
   <div class="as-f" style="margin-top:10px">
    <label>Fecha<input type="date" id="as-f" value="${esc(v.f)}"></label>
@@ -2600,6 +2608,8 @@ function pintarAsis(){
   R.querySelectorAll('[data-asv]').forEach(b=>b.onclick=async()=>{sv();const id=b.dataset.asv;ASIS.ver=ASIS.ver===id?null:id;pintarAus();if(ASIS.ver&&!ASIS.fv[id]){const r=await api({a:'asisFoto',id},60000);ASIS.fv[id]=r.ok?r.fotos:[];if(ASIS.ver===id)pintarAus()}});
   $('#as-rf').onclick=()=>{sv();asisCargar()};
   $('#as-go').onclick=asisEnviar;
+  if($('#as-okx'))$('#as-okx').onclick=()=>{sv();ASIS.okMsg=null;pintarAus()};
+  clearInterval(ASIS._tm);ASIS._tm=setInterval(()=>{const e=document.getElementById('as-cd');if(!e){clearInterval(ASIS._tm);return}e.innerHTML=asisCD()},1000);
   if(ASIS.lista===null&&!ASIS._c){ASIS._c=1;asisCargar()}
 }
 async function asisCargar(){const r=await api({a:'asisLista'},30000);ASIS._c=0;if(r.ok)ASIS.lista=r.lista;else if(ASIS.lista===null)ASIS.lista=[];if(AUV.tab==='asis'&&$('#v-aus').classList.contains('on'))pintarAus()}
@@ -2612,7 +2622,7 @@ async function asisEnviar(){
   const id=ASIS.id||(ASIS.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7));
   const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,nivel:v.n,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},120000);
   ASIS.env=false;
-  if(r.ok){ASIS.lista=r.lista;ASIS.fotos=[];ASIS.id=null;ASIS.form={...v,j:v.j,s:v.s,p:'',o:''};toast('Hoja de asistencia enviada ✔');pintarAus()}
+  if(r.ok){const c=asisCorte(new Date());ASIS.okMsg={n:ASIS.fotos.length,info:`${String(v.f).split('-').reverse().join('/')} · Guardia ${v.g} · ${v.t} · ${v.z} ${v.n||''}`,hora:new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),corte:c.txt};ASIS.lista=r.lista;ASIS.fotos=[];window.scrollTo(0,0);ASIS.id=null;ASIS.form={...v,j:v.j,s:v.s,p:'',o:''};toast('Hoja de asistencia enviada ✔');pintarAus()}
   else{pintarAus();$('#as-err').textContent=r.error||'No se pudo enviar. Intenta de nuevo.'}
 }
 function pintarAus0(){
