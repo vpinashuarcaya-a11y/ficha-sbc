@@ -2470,6 +2470,7 @@ function auUniv(){return !!(USER&&((USER.rol==='gerencia'&&/[A-Z]/i.test(USER.dn
 function auNombre(){if(!USER)return '';if(auUniv())return 'equipo COPSEM';if(USER.rol==='admin'&&VISTA_SEG)return 'Ing. Elvis Arias';let n=tit(USER.nombre||'').trim();const t=n.split(/\s+/);if(ESGER()&&t.length===2)n=t[1]+' '+t[0];return (trato(USER.cargo)||(ESGER()?'Ing. ':''))+n}
 
 /* ---------- Registro de asistencia de los jefes de guardia (hojas escaneadas) ---------- */
+const ASIS_NIV={Acchilla:['Nv 650','Nv 610','Nv 660'],Estela:['Nv 490','Nv 560','Nv 160 Verito','Nv 610 Rosario'],Superficie:['Nv 420']};
 let ASIS={fotos:[],lista:null,ver:null,fv:{},env:false};
 function auTabs(){const t=AUV.tab||'aus';return `<div class="au-tabs"><button data-aut="aus" class="${t==='aus'?'on':''}">📊 Ausentismo</button><button data-aut="asis" class="${t==='asis'?'on':''}">📋 Registro de asistencia</button></div>`}
 function pintarAus(){
@@ -2482,9 +2483,9 @@ function asisDef(){const h=new Date().getHours(),noche=h>=18||h<6;const k=noche?
 function asisComp(f){return new Promise(ok=>{const img=new Image();img.onload=()=>{const m=1800,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>ok('');img.src=URL.createObjectURL(f)})}
 const ASIS_EST={PENDIENTE:['⏳ Recibida · por procesar','#FFF4D6','#7A5A00'],PROCESADO:['✅ Procesada','#E3F4E8','#1E7B3C'],OBSERVADO:['⚠ Observada','#FDE5E2','#A93226']};
 function asisFila(r){const e=ASIS_EST[r.e]||[esc(r.e||''),'#eee','#333'];const f=String(r.f||'').split('-').reverse().join('/');
-  return `<div class="as-row"><div class="x"><b>${esc(f)} · Guardia ${esc(r.g)} · ${esc(r.t||'')}</b><div class="au-hs">${esc(r.z||'')}${r.j?' · Jefe: '+esc(r.j):''}${r.p?' · '+esc(r.p)+' presentes':''} · ${r.n} hoja${r.n===1?'':'s'}</div></div><span class="as-st" style="background:${e[1]};color:${e[2]}">${e[0]}</span><button class="as-ver" data-asv="${esc(r.id)}">${ASIS.ver===r.id?'Ocultar':'Ver hojas'}</button></div>${ASIS.ver===r.id?`<div class="as-big">${ASIS.fv[r.id]?ASIS.fv[r.id].map(u=>`<img src="${u}" alt="Hoja escaneada">`).join(''):'<div class="au-hs">Cargando hojas…</div>'}</div>`:''}`}
+  return `<div class="as-row"><div class="x"><b>${esc(f)} · Guardia ${esc(r.g)} · ${esc(r.t||'')}</b><div class="au-hs">${esc(r.z||'')}${r.nv?' '+esc(r.nv):''}${r.j?' · Jefe: '+esc(r.j):''}${r.p?' · '+esc(r.p)+' presentes':''} · ${r.n} hoja${r.n===1?'':'s'}</div></div><span class="as-st" style="background:${e[1]};color:${e[2]}">${e[0]}</span><button class="as-ver" data-asv="${esc(r.id)}">${ASIS.ver===r.id?'Ocultar':'Ver hojas'}</button></div>${ASIS.ver===r.id?`<div class="as-big">${ASIS.fv[r.id]?ASIS.fv[r.id].map(u=>`<img src="${u}" alt="Hoja escaneada">`).join(''):'<div class="au-hs">Cargando hojas…</div>'}</div>`:''}`}
 function pintarAsis(){
-  const R=$('#aus-root');if(!R)return;const d=asisDef();const v=ASIS.form||{f:asisHoy(),g:d.g,t:d.t,z:'',j:'',s:'',p:'',o:''};ASIS.form=v;
+  const R=$('#aus-root');if(!R)return;const d=asisDef();const v=ASIS.form||{f:asisHoy(),g:d.g,t:d.t,z:'',n:'',j:'',s:'',p:'',o:''};ASIS.form=v;
   const op=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div></div>
   <h2>Registro de control de asistencia</h2><div class="s">El jefe de guardia toma foto a su hoja de asistencia al final de la guardia y la envía aquí. Se cruza con la distribución y con casa de lámparas.</div></div>
@@ -2493,13 +2494,14 @@ function pintarAsis(){
    <label>Fecha<input type="date" id="as-f" value="${esc(v.f)}"></label>
    <label>Guardia<select id="as-g"><option value="">—</option>${op(['A','B','C'],v.g)}</select></label>
    <label>Turno<select id="as-t">${op(['Día','Noche'],v.t)}</select></label>
-   <label>Zona<select id="as-z"><option value="">—</option>${op(['Acchilla','Estela','Rosario','Superficie'],v.z)}</select></label>
+   <label>Zona<select id="as-z"><option value="">—</option>${op(Object.keys(ASIS_NIV),v.z)}</select></label>
+   <label>Nivel<select id="as-n"><option value="">${v.z?'—':'Elige la zona'}</option>${op(ASIS_NIV[v.z]||[],v.n)}</select></label>
    <label>Jefe de guardia<input id="as-j" value="${esc(v.j)}" placeholder="Apellidos y nombres"></label>
    <label>Supervisor<input id="as-s" value="${esc(v.s)}" placeholder="Opcional"></label>
    <label>N° que asistieron<input id="as-p" type="number" min="0" max="400" inputmode="numeric" value="${esc(v.p)}" placeholder="Opcional"></label>
   </div>
   <b style="font-size:16px;color:#1F3864;display:block;margin-top:16px">2. Foto de la hoja (todas las páginas)</b>
-  <label class="as-foto" for="as-in">📷 Tomar foto o elegir imagen<div class="au-hs" style="font-weight:400;margin-top:4px">Hoja completa, de frente, con buena luz y sin sombras. Hasta 6 fotos.</div></label>
+  <label class="as-foto" for="as-in">📷 Tomar foto o elegir imagen<div class="au-hs" style="font-weight:400;margin-top:4px">Hoja completa, de frente, con buena luz y sin sombras. Hasta 10 fotos.</div></label>
   <input id="as-in" type="file" accept="image/*" capture="environment" multiple hidden>
   <div class="as-th">${ASIS.fotos.map((u,i)=>`<div><img src="${u}" alt="Hoja ${i+1}"><button data-asx="${i}" aria-label="Quitar">×</button></div>`).join('')}</div>
   <label class="as-f" style="display:block;margin-top:12px"><label>Observaciones<textarea id="as-o" rows="2" placeholder="Opcional">${esc(v.o)}</textarea></label></label>
@@ -2508,9 +2510,10 @@ function pintarAsis(){
   <div class="au-card"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:16px;color:#1F3864;flex:1">Hojas enviadas</b><button class="as-ver" id="as-rf">⟳</button></div>
   ${ASIS.lista===null?'<div class="au-hs" style="margin-top:8px">Cargando…</div>':ASIS.lista.length?ASIS.lista.map(asisFila).join(''):'<div class="au-hs" style="margin-top:8px">Todavía no se ha enviado ninguna hoja.</div>'}</div>`;
   R.innerHTML=h;
-  const sv=()=>{ASIS.form={f:$('#as-f').value,g:$('#as-g').value,t:$('#as-t').value,z:$('#as-z').value,j:$('#as-j').value,s:$('#as-s').value,p:$('#as-p').value,o:$('#as-o').value}};
-  R.querySelectorAll('#as-f,#as-g,#as-t,#as-z,#as-j,#as-s,#as-p,#as-o').forEach(e=>e.oninput=e.onchange=sv);
-  $('#as-in').onchange=async e=>{sv();const fs=[...e.target.files].slice(0,6-ASIS.fotos.length);for(const f of fs){const u=await asisComp(f);if(u)ASIS.fotos.push(u)}pintarAus()};
+  const sv=()=>{ASIS.form={f:$('#as-f').value,g:$('#as-g').value,t:$('#as-t').value,z:$('#as-z').value,n:$('#as-n').value,j:$('#as-j').value,s:$('#as-s').value,p:$('#as-p').value,o:$('#as-o').value}};
+  R.querySelectorAll('#as-f,#as-g,#as-t,#as-n,#as-j,#as-s,#as-p,#as-o').forEach(e=>e.oninput=e.onchange=sv);
+  $('#as-z').onchange=()=>{sv();const l=ASIS_NIV[ASIS.form.z]||[];ASIS.form.n=l.length===1?l[0]:'';pintarAus()};
+  $('#as-in').onchange=async e=>{sv();const fs=[...e.target.files].slice(0,10-ASIS.fotos.length);for(const f of fs){const u=await asisComp(f);if(u)ASIS.fotos.push(u)}pintarAus()};
   R.querySelectorAll('[data-asx]').forEach(b=>b.onclick=()=>{sv();ASIS.fotos.splice(+b.dataset.asx,1);pintarAus()});
   R.querySelectorAll('[data-asv]').forEach(b=>b.onclick=async()=>{sv();const id=b.dataset.asv;ASIS.ver=ASIS.ver===id?null:id;pintarAus();if(ASIS.ver&&!ASIS.fv[id]){const r=await api({a:'asisFoto',id},60000);ASIS.fv[id]=r.ok?r.fotos:[];if(ASIS.ver===id)pintarAus()}});
   $('#as-rf').onclick=()=>{sv();asisCargar()};
@@ -2520,12 +2523,12 @@ function pintarAsis(){
 async function asisCargar(){const r=await api({a:'asisLista'},30000);ASIS._c=0;if(r.ok)ASIS.lista=r.lista;else if(ASIS.lista===null)ASIS.lista=[];if(AUV.tab==='asis'&&$('#v-aus').classList.contains('on'))pintarAus()}
 async function asisEnviar(){
   const v=ASIS.form,err=t=>{$('#as-err').textContent=t};
-  if(!v.f||!v.g||!v.z)return err('Completa fecha, guardia y zona.');
+  if(!v.f||!v.g||!v.z||!v.n)return err('Completa fecha, guardia, zona y nivel.');
   if(!ASIS.fotos.length)return err('Agrega la foto de la hoja de asistencia.');
   if(!navigator.onLine)return err('Sin señal. Envíala cuando tengas conexión.');
   ASIS.env=true;pintarAus();
   const id=ASIS.id||(ASIS.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7));
-  const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},120000);
+  const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,nivel:v.n,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},120000);
   ASIS.env=false;
   if(r.ok){ASIS.lista=r.lista;ASIS.fotos=[];ASIS.id=null;ASIS.form={...v,j:v.j,s:v.s,p:'',o:''};toast('Hoja de asistencia enviada ✔');pintarAus()}
   else{pintarAus();$('#as-err').textContent=r.error||'No se pudo enviar. Intenta de nuevo.'}
