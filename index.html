@@ -19,6 +19,20 @@
 #aus-root .au-chips select option{color:#1A2233}
 #aus-root .au-inf{margin-top:10px;width:100%;border:1px solid #1F3864;background:#fff;color:#1F3864;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
 #aus-root .au-inf:hover{background:#1F3864;color:#fff}
+#aus-root .au-lk{border:0;background:none;font:inherit;font-weight:800;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:#1F3864}
+#aus-root .au-lk.r{color:var(--rt)}#aus-root .au-lk.g{color:var(--gt)}
+#aus-root .au-tip{display:inline-block;font-size:12px;background:#EEF3FB;color:#1F3864;border-radius:999px;padding:1px 8px;margin-left:4px}
+#aus-root .au-kc{cursor:pointer;transition:transform .12s,box-shadow .12s}#aus-root .au-kc:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(31,56,100,.12)}
+#aus-root .au-kc.on{outline:3px solid #F2B632}#aus-root .au-ver{font-size:11px;background:#EEF3FB;color:#1F3864;border-radius:999px;padding:1px 7px;margin-left:4px}
+#aus-root .au-detp{border:2px solid #F2B632}
+#aus-root .au-dsum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#aus-root .au-dtag{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:8px;padding:4px 10px;font-size:13px;color:inherit;text-decoration:none;background:#fff}
+#aus-root .au-dg{border:1px solid var(--ln);border-radius:12px;margin:8px 0;overflow:hidden}
+#aus-root .au-dg summary{cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F9FC}
+#aus-root .au-dbar{width:6px;height:18px;border-radius:3px}#aus-root .au-dn{background:#1F3864;color:#fff;border-radius:999px;padding:0 8px;font-size:12.5px;font-weight:800}
+#aus-root .au-drow{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:10px;padding:9px 12px;border-top:1px solid var(--ln);font-size:13.5px}
+#aus-root .au-dmot{color:#8A2A1E;font-size:13px}
+@media(max-width:640px){#aus-root .au-drow{grid-template-columns:1fr}}
 #aus-root .au-tts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
 #aus-root .au-tt{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:9px 10px;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px}
 #aus-root .au-tt span{font-weight:800;font-size:14.5px}#aus-root .au-tt small{opacity:.8;font-size:12px}
@@ -2471,6 +2485,18 @@ function auMina(){const U={};for(const g of['A','B','C']){const r=auUlt(g);if(r)
 function auTurnBtns(D){const M=auMina(),gs=k=>Object.keys(M).filter(g=>auTk(M[g])===k),lb=k=>{const x=gs(k);return x.length?x.map(g=>'Gdia '+g+' · '+M[g]._f.slice(0,5)).join(', '):'sin reporte'};
   const b=(v,ic,t,sub)=>`<button class="au-tt${D.f===v?' on':''}" data-tt="${v}"><span>${ic} ${t}</span><small>${sub}</small></button>`;
   return `<div class="au-tts">${b('td','☀','Turno día',lb('D'))}${b('tn','🌙','Turno noche',lb('N'))}${b('hoy','⚖','General','día + noche')}</div>`}
+const AU_DES={F:'No vino y no avisó.',SUB:'Incapacidad prolongada pagada por EsSalud.',DM:'Descanso médico con certificado.',PSG:'Permiso sin goce de haber.',PCG:'Permiso con goce de haber.',LS:'Licencia sindical.',EMO:'Fue a su examen médico ocupacional.',AMED:'Fue a atención médica.',VAC:'Está de vacaciones.',HOSP:'Hospitalizado.',LPAT:'Licencia por paternidad.',PAUT:'Permiso autorizado por su jefatura.',LCOM:'Licencia comunal.',PFAM:'Permiso por salud de un familiar.',REN:'Renunció.',CAP:'En capacitación.'};
+function auDetP(D,gr,k){
+  const rows=[];gr.forEach(g=>(D.rep[g].lista||[]).forEach(l=>{if(l[8]==='op'&&l[3]!=='CAP')rows.push({g,l})}));
+  const sel=rows.filter(x=>k==='F'?x.l[3]==='F':k==='J'?x.l[3]!=='F':true);
+  const T={F:['🔴 No avisaron (faltas)','Personas que no vinieron y no avisaron. A la derecha va el motivo que informó Bienestar Social, si lo hay.'],J:['🟢 Con justificación','No estuvieron en la operación, pero con un motivo válido. Toca cada motivo para ver a las personas.'],T:['Todos los que no estuvieron en la operación','Agrupados por motivo. Toca cada motivo para ver a las personas.']}[k];
+  const G={};sel.forEach(x=>{(G[x.l[3]]=G[x.l[3]]||[]).push(x)});
+  const ks=Object.keys(G).sort((a,b)=>(a==='F'?-1:b==='F'?1:0)||G[b].length-G[a].length);
+  const act=l=>l[6]&&!/^[A-ZÁÉÍÓÚÑ ]+$/.test(l[6])?l[6]:'',lab=l=>l[7]&&!/^(NO APLICA|0)$/i.test(l[7])?l[7]:'',col=m=>(AU_MOT[m]||['','#5B667A'])[1];
+  return `<div class="au-card au-detp" id="au-detp"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h3>${T[0]} · ${sel.length}</h3><p class="au-hs" style="margin:0">${T[1]}</p></div><button class="au-chip" data-detx="1">✕ Cerrar</button></div>
+  <div class="au-dsum">${ks.map(m=>`<span class="au-dtag" style="--c:${col(m)}">${esc((AU_MOT[m]||[m])[0])} <b>${G[m].length}</b></span>`).join('')}</div>
+  ${ks.map(m=>`<details class="au-dg" ${ks.length<=2||m==='F'?'open':''}><summary><span class="au-dbar" style="background:${col(m)}"></span><b>${esc((AU_MOT[m]||[m])[0])}</b> <span class="au-dn">${G[m].length}</span><span class="au-hs" style="margin:0 0 0 6px">${esc(AU_DES[m]||'')}</span></summary>
+   ${G[m].map(x=>`<div class="au-drow"><div><b>${esc(tit(String(x.l[2]).replace(/\(NUEVO\)/i,'')))}</b><div class="au-hs" style="margin:0">Guardia ${x.g} · Lámpara ${esc(x.l[1])}${x.l[0]?' · '+esc(x.l[0]):''}</div></div><div>${esc(x.l[5]||'')}${act(x.l)?' · '+esc(act(x.l)):''}${lab(x.l)?'<div><b>'+esc(lab(x.l))+'</b></div>':''}</div><div class="au-dmot">${x.l[4]?esc(x.l[4]):(m==='F'?'<span style="color:var(--mu)">Sin justificación registrada</span>':'')}</div></div>`).join('')}</details>`).join('')}</div>`}
 function auDia(){const ds=auDias();if(!ds.length)return null;const v=AUV.dia||'hoy';
   if(v==='ult'){const rep={};for(const g of['A','B','C']){const r=auUlt(g);if(r)rep[g]=r}return {f:v,virtual:true,rep}}
   if(v==='hoy'||v==='td'||v==='tn'){const rep=auMina();if(v!=='hoy')for(const g in rep)if(auTk(rep[g])!==(v==='td'?'D':'N'))delete rep[g];return {f:v,virtual:true,rep}}
@@ -2656,13 +2682,14 @@ function pintarAus0(){
   <h2>Ausentismo diario del personal</h2><div class="s">Fuente: casa de lámparas + ${esc(DATA.AUS.base||'distribución de personal')}</div>
   ${auTurnBtns(D)}<div class="au-chips"><select id="au-dia" aria-label="Fecha">${dias}</select><span class="au-chip">Datos de: ${gr.map(g=>'Gdia '+g+' '+esc(D.rep[g]._f.slice(0,5))+' '+esc((D.rep[g]._t||'').toLowerCase())).join(' · ')||'ninguna guardia'}</span></div></div>`;
   h+=auGuardias(D);
-  if(!gr.length){R.innerHTML=h+`<div class="au-card"><b>Todavía no hay reporte para esta vista.</b><div class="au-hs" style="margin-top:4px">Cuando llegue el memorando de casa de lámparas de las guardias en mina, aparecerá aquí. Puedes elegir «Último reporte de cada guardia» en el selector de arriba.</div></div>`;$('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};R.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{AUV.dia=b.dataset.tt;AUV.sel=null;pintarAus()});return}
+  if(!gr.length){R.innerHTML=h+`<div class="au-card"><b>Todavía no hay reporte para esta vista.</b><div class="au-hs" style="margin-top:4px">Cuando llegue el memorando de casa de lámparas de las guardias en mina, aparecerá aquí. Puedes elegir «Último reporte de cada guardia» en el selector de arriba.</div></div>`;$('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};R.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{AUV.dia=b.dataset.tt;AUV.sel=null;pintarAus()});R.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{AUV.det=AUV.det===b.dataset.det?null:b.dataset.det;pintarAus();const p=document.getElementById('au-detp');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})});R.querySelectorAll('[data-detx]').forEach(b=>b.onclick=()=>{AUV.det=null;pintarAus()});return}
   h+=`<div class="au-card au-hero"><div class="au-big" style="color:${s.c}">${aufx(pc)}%</div><div style="flex:1;min-width:240px"><span class="au-pill" style="background:${s.bg};color:${s.t}">${s.e} ${s.n}</span>
   <div style="font-size:18px;margin-top:6px"><b>${T.t} de ${T.pr}</b> trabajadores programados ${gr.length===1?'de la Guardia '+gr[0]:'de las guardias '+(gr.length>2?gr.slice(0,-1).join(', ')+' y '+gr[gr.length-1]:gr.join(' y '))} no estuvieron en la operación.</div><div style="font-size:13px;color:var(--mu)">Datos: ${gr.map(g=>'Guardia '+g+' del '+esc(D.rep[g]._f)+' ('+esc((D.rep[g]._t||'').toLowerCase())+')').join(' · ')}</div>
-  <div style="color:var(--mu);font-size:14px">${auCada(T.t,T.pr)} De los ${T.t} ausentes, <b>${f} no avisaron</b> (faltas) y ${T.t-f} tenían justificación.</div></div></div>`;
-  const K=[['Programados',T.pr,'trabajadores operativos','Personal operativo según la distribución de personal.',''],['En operación',T.pr-T.t,aufx((T.pr-T.t)*100/T.pr)+'% en operación',`${T.pr} − ${T.t} = ${T.pr-T.t}`,'var(--gt)'],['Fuera de operación',T.t,aufx(pc)+'% de ausentismo',`${T.t} ÷ ${T.pr} × 100 = ${aufx(pc)}%`,'var(--rt)'],['Sin aviso',f,aufx(f*100/T.pr)+'% del programado',`Son ${T.t?Math.round(f*100/T.t):0}% de todos los ausentes.`,'var(--rt)']];
+  <div style="color:var(--mu);font-size:14px">${auCada(T.t,T.pr)} De los <button class="au-lk" data-det="T">${T.t} fuera de operación</button>, <button class="au-lk r" data-det="F">${f} no avisaron (faltas)</button> y <button class="au-lk g" data-det="J">${T.t-f} tenían justificación</button>. <span class="au-tip">👆 Toca para ver quiénes y por qué.</span></div></div></div>`;
+  const K=[['Programados',T.pr,'trabajadores operativos','Personal operativo según la distribución de personal.',''],['En operación',T.pr-T.t,aufx((T.pr-T.t)*100/T.pr)+'% en operación',`${T.pr} − ${T.t} = ${T.pr-T.t}`,'var(--gt)'],['Fuera de operación',T.t,aufx(pc)+'% de ausentismo',`${T.t} ÷ ${T.pr} × 100 = ${aufx(pc)}%`,'var(--rt)'],['Sin aviso',f,aufx(f*100/T.pr)+'% del programado',`Son ${T.t?Math.round(f*100/T.t):0}% de todos los ausentes.`,'var(--rt)','F'],['Con justificación',T.t-f,aufx((T.t-f)*100/T.pr)+'% del programado','Permiso, licencia, descanso médico, subsidio, etc.','var(--gt)','J']];K[2][5]='T';
   if(labT)K.push(['Labores afectadas',labs.length,`de ${labT} labores · ${sinp} sin personal`,`En ${labs.length} de ${labT} labores faltó al menos un integrante.`,'']);
-  h+=`<div class="au-kpis">${K.map(k=>`<div class="au-kpi"><div class="l">${k[0]}</div><div class="v" style="color:${k[4]||'inherit'}">${k[1]}</div><div class="s">${k[2]}</div><div class="au-how">${k[3]}</div></div>`).join('')}</div>`;
+  h+=`<div class="au-kpis">${K.map(k=>`<div class="au-kpi${k[5]?' au-kc'+(AUV.det===k[5]?' on':''):''}"${k[5]?` data-det="${k[5]}" role="button" tabindex="0"`:''}><div class="l">${k[0]}${k[5]?' <span class="au-ver">ver ▾</span>':''}</div><div class="v" style="color:${k[4]||'inherit'}">${k[1]}</div><div class="s">${k[2]}</div><div class="au-how">${k[3]}</div></div>`).join('')}</div>`;
+  if(AUV.det)h+=auDetP(D,gr,AUV.det);
   h+=`<div class="au-card"><h3>Lo que hay que mirar hoy</h3><p class="au-hs">Alertas generadas automáticamente con los números del día.</p><div class="au-alerts">${auAlertas(D,gr,labs)}</div></div>`;
   h+=`<div class="au-card"><div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px"><div><h3>Ausentismo por actividad, mina y guardia</h3><p class="au-hs" style="margin:0">Cada casilla dice qué porcentaje del personal programado faltó. Tócala para ver el detalle.</p></div><div class="au-tabs" id="au-tabs"></div></div>
   <div class="au-leg"><span><span class="au-dot" style="background:var(--g)"></span>Normal: menos de 5%</span><span><span class="au-dot" style="background:var(--y)"></span>Atención: 5% a 10%</span><span><span class="au-dot" style="background:var(--r)"></span>Crítico: más de 10%</span><span><span class="au-dot" style="background:#C9CFD9"></span>Guardia sin reporte</span></div>
@@ -2677,7 +2704,7 @@ function pintarAus0(){
   <details><summary>Fuentes y control de calidad del dato</summary><ul>${gr.map(g=>{const r=D.rep[g];return `<li>Guardia ${g}: memorando de casa de lámparas del ${esc(D.f)}${r.memo?` (${r.memo.listados} personas listadas; programados ${r.memo.programados}, ingresantes ${r.memo.ingresantes})`:''}.${r.calidad?' '+esc(r.calidad):''}</li>`}).join('')}<li>Cruce por DNI con la ${esc(DATA.AUS.base||'distribución de personal')}.</li></ul></details></div>`;
   h+=`<div style="text-align:center;font-size:12px;color:var(--mu)">Elaborado por Psicología SBC · COPSEM – U.M. Julcani</div>`;
   R.innerHTML=h;
-  $('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};R.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{AUV.dia=b.dataset.tt;AUV.sel=null;pintarAus()});
+  $('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};R.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{AUV.dia=b.dataset.tt;AUV.sel=null;pintarAus()});R.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{AUV.det=AUV.det===b.dataset.det?null:b.dataset.det;pintarAus();const p=document.getElementById('au-detp');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})});R.querySelectorAll('[data-detx]').forEach(b=>b.onclick=()=>{AUV.det=null;pintarAus()});
   auMatriz();auSecLabs();auSecMots();
 }
 
