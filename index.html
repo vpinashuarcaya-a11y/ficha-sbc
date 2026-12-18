@@ -110,6 +110,7 @@ body:not(.ver-aus) .solo-aus{display:none!important}
 /* ausentismo responsive (v60) */
 body.wide.vaus #v-ficha{display:none!important}
 body.wide #v-aus.on{grid-column:2 / 4}
+body.wide.vcva #v-ficha{display:none!important}body.wide #v-cva.on{grid-column:2 / 4}
 body.wide.es-ger #app{grid-template-columns:1fr!important}
 body.wide.es-ger #v-aus.on{grid-column:1 / -1;border-right:0}
 body.es-ger:not(.wide) #app{max-width:1280px;padding-bottom:20px}
@@ -986,8 +987,9 @@ function ir(v){
   document.body.classList.toggle('vmapa',v==='mapa');
   document.body.classList.toggle('vtab',v==='tab');
   document.body.classList.toggle('vaus',v==='aus');
+  document.body.classList.toggle('vcva',v==='cva');
   document.body.classList.toggle('vcum',v==='cum');
-  if(v==='cva'){const f=document.getElementById('cva-fr');if(f&&!f.src)f.src='control.html?v='+Date.now()}
+  if(v==='cva'){const f=document.getElementById('cva-fr');if(f&&!/control\.html/.test(f.src))f.src='control.html?v='+Date.now()}
   document.querySelectorAll(ANCHO()?'.vista:not(#v-ficha)':'.vista').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.barra button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v!=='ficha')vistaAnterior=v;
