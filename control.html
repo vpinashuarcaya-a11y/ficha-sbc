@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control y Validación de Ausentismo · Prueba</title>
+<style>
+*{box-sizing:border-box}
+:root{--az:#16305C;--az2:#1F4B99;--am:#F2B632;--ok:#17803D;--okb:#E6F5EC;--r:#C0362C;--rb:#FCE9E7;--bl:#2459B3;--blb:#E8F0FC;--yb:#FFF5DB;--yt:#7A5A00;--ink:#18212F;--mu:#637089;--ln:#E2E7EF;--bg:#F4F6FA;--card:#fff}
+html{color-scheme:light}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:var(--ink)}
+.top{background:var(--az);color:#fff;padding:14px 20px 0}
+.top .h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--am);display:grid;place-items:center;font-weight:900;color:var(--az);font-size:15px}
+.top h1{margin:0;font-size:19px;font-weight:800}.top h1 span{color:var(--am)}
+.ctx{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.ctx span{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:13px}
+.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.tabs button{background:none;border:0;color:#C9D6EE;padding:10px 14px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:700;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tabs button small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.tabs button.on{background:var(--bg);color:var(--az)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:1080px;margin:16px auto 0;padding:0 16px}
+.fs{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.fs .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;background:#EEF1F6;color:var(--mu)}
+.fs b{display:block;font-size:13.5px}.fs small{color:var(--mu);font-size:12px}
+.fs.done .n{background:var(--ok);color:#fff}.fs.now{border-color:var(--am);box-shadow:0 0 0 3px #F2B63233}.fs.now .n{background:var(--am);color:var(--az)}
+main{max-width:1080px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:14px}
+.ttl{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ttl h2{margin:0;font-size:18px;color:var(--az)}.ttl p{margin:2px 0 0;color:var(--mu);font-size:13.5px}
+.ttl .r{margin-left:auto}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer;background:var(--az);color:#fff}
+.btn.am{background:var(--am);color:var(--az)}.btn.gh{background:#fff;border:1px solid var(--ln);color:var(--az)}
+.btn.sm{padding:7px 12px;font-size:13.5px}
+.big{font-size:26px!important;font-weight:800;letter-spacing:1px;padding:12px 16px;border:2px solid #C9D2E0;border-radius:14px;width:200px}
+.big:focus{outline:none;border-color:var(--az2)}
+.who{margin-top:10px;min-height:48px}
+.who .c{display:inline-flex;align-items:center;gap:10px;border-radius:12px;padding:10px 14px;font-size:16px;font-weight:700}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.k{background:var(--bg);border-radius:14px;padding:12px 14px}.k b{display:block;font-size:28px;line-height:1.1}.k span{font-size:12.5px;color:var(--mu);font-weight:700}
+.leg{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.p-ok{background:var(--okb);color:var(--ok)}.p-r{background:var(--rb);color:var(--r)}.p-b{background:var(--blb);color:var(--bl)}.p-y{background:var(--yb);color:var(--yt)}.p-g{background:#EEF1F6;color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
+.cel{border:1px solid var(--ln);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;background:#fff;font-weight:800}
+.cel small{display:block;font-weight:500;font-size:10.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel.ok{background:var(--okb);border-color:#A8DBB9;color:var(--ok)}.cel.pg{background:var(--blb);border-color:#B3CAF0;color:var(--bl)}.cel.no{background:var(--rb);border-color:#F2B8B1;color:var(--r)}
+.it{border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.it.v{border-color:#A8DBB9;background:#FBFEFC}
+.ih{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.av{width:38px;height:38px;border-radius:50%;background:var(--blb);color:var(--bl);display:grid;place-items:center;font-weight:800;flex:none;font-size:13px}
+.ih .nm{font-weight:800}.ih .sub{color:var(--mu);font-size:12.5px}
+.ih .st{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.lbl{font-size:12px;font-weight:800;color:var(--mu);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ch{border:1px solid #CFD7E4;background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+.ch.on{background:var(--az);border-color:var(--az);color:#fff}.ch.f.on{background:var(--r);border-color:var(--r)}
+.mot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.mb{border:1px solid #CFD7E4;border-radius:12px;padding:11px 8px;font-weight:800;cursor:pointer;background:#fff;text-align:center}
+.mb.on{background:var(--blb);border-color:var(--bl);color:var(--bl)}.mb.f.on{background:var(--rb);border-color:var(--r);color:var(--r)}
+select.sel,input.inp{width:100%;padding:10px 12px;border:1px solid #CFD7E4;border-radius:10px;background:#fff;font-size:14.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prog{height:10px;border-radius:999px;background:#EEF1F6;overflow:hidden;margin-top:8px}.prog div{height:100%;background:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.3px;border-bottom:2px solid var(--ln);padding:8px}td{border-bottom:1px solid #EEF1F6;padding:8px;vertical-align:top}
+.bar{display:grid;grid-template-columns:190px 1fr 40px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bar .t{height:14px;border-radius:999px;background:#EEF1F6;overflow:hidden}.bar .t div{height:100%;border-radius:999px}
+.al{border:1px solid #F3D58A;background:var(--yb);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px}
+.empty{text-align:center;color:var(--mu);padding:30px}
+.mu{color:var(--mu)}.sm{font-size:13px}
+@media(max-width:700px){.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 32px}.ctx{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="top">
+ <div class="h"><div class="logo">SBC</div><div><h1>Control y Validación de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">Alerta SBC · COPSEM · U.M. Julcani · prueba con datos de ejemplo</div></div>
+ <div class="ctx"><span>📅 Viernes 18/12/2026</span><span>Guardia B</span><span>☀ Turno día</span><span>Acchilla</span></div></div>
+ <div class="tabs" id="tabs"></div>
+</div>
+<div class="flow" id="flow"></div>
+<main id="app"></main>
+<script>
+const W={15:'Huincho Chávez Victoriano',28:'Taipe Gala Jorge',37:'Lima Segama Wilser',62:'Pérez Sedano Lorenzo',70:'Sedano Unocc Óscar',71:'Taipe Pérez Roger',72:'Taype Mallqui Percy',108:'Taipe Huarcaya Gregorio',120:'Tito Martínez Zenobio',127:'Meza Quispe Fernando',129:'Vargas Pérez Mario',130:'Vargas Crispín Emiterio',163:'Calero Hilario José Luis',190:'Aparco Sotacuro Juan Carlos',198:'Huincho Lima Griselio',199:'Ccama Taipe José Luis',233:'Unocc Ichpas Artemio',250:'Pérez Taipe Moisés',268:'Cuchula Lima Raúl',300:'Quispe Huincho Marcos',342:'Loayza Soto Ismael',413:'Taipe Vargas Juan Pablo',468:'Illanes Condori Glicerio',529:'Huamán Ccora Elías',543:'Rojas Lima Saúl',555:'Ccanto Taipe Hugo',562:'Quispe Lapa Mario',616:'Lima Sedano Edwin',618:'Vargas Ccama Cristian',639:'Pérez Ticllas Daniel',643:'Huayra Ccanto Jesús',650:'Taipe Sedano Hernán',749:'Quispe Quichca Pedro',813:'Taipe Vargas Eduardo',851:'Quichca Sánchez Rubén',876:'Unocc Sullcaray Vicente',941:'Ccama Taipe Luis',976:'Ticllasuca Ñahuincopa Daniel',1158:'Aparco Inga Julián',1555:'Urbina Crispín Richard'};
+const LAB={749:'TJ 068 50 52',851:'TJ 471 20',876:'TJ 565',1158:'CH 522 48',1555:'TJ 028 44 46',108:'Izaje',233:'TJ 471 20',941:'Carrilano 02'};
+const CEL={749:'946 619 754',851:'971 802 797',876:'907 192 100',1158:'980 306 103',1555:'935 247 366',108:'920 523 273',233:'968 164 488',941:'914 455 018'};
+const LAMPS=Object.keys(W).map(Number);
+// motivos del lamparero (simples)
+const LM=[['F','No avisó','🚫'],['DM','Descanso médico','🩺'],['SUB','Subsidio','🏥'],['VAC','Vacaciones','🏖'],['PER','Permiso','📝'],['LS','Licencia sindical','🤝'],['EMO','Examen médico','🧪'],['OT','Pasó a otro turno','🔁']];
+const LMN=Object.fromEntries(LM.map(x=>[x[0],x[1]]));
+// motivos de Bienestar (validación) -> código
+const BSM=[['Injustificado','F'],['Descanso médico','DM'],['Atención / cita médica','DM'],['Permiso','PER'],['Licencia sin goce','PER'],['Vacaciones','VAC'],['Subsidio','SUB'],['Licencia sindical','LS'],['Licencia por paternidad','PER'],['Licencia comunal','PER'],['Familiar delicado de salud','PER'],['Problemas con su movilidad','F'],['Problemas familiares','F'],['Examen médico (EMO)','EMO'],['Comité de seguridad','PER'],['Renuncia','REN'],['Suspendido','F'],['Pasó a otro turno','OT']];
+const BSC=Object.fromEntries(BSM);
+const DEF={F:'Injustificado',DM:'Descanso médico',SUB:'Subsidio',VAC:'Vacaciones',PER:'Permiso',LS:'Licencia sindical',EMO:'Examen médico (EMO)',OT:'Pasó a otro turno'};
+const NEED_AUT=['Permiso','Licencia sin goce','Licencia por paternidad','Licencia comunal','Comité de seguridad','Familiar delicado de salud'];
+const AUT=['Ing. Elvis Arias (Jefe de obra)','Jefe de guardia','Supervisor de zona','Recursos Humanos','Seguridad'];
+const SEG=['Llamada','WhatsApp','Entrevista','No contesta'];
+const EVI=['Sin evidencia','Hoja de movimiento','Certificado médico','Mensaje de WhatsApp','Fotografía'];
+const PROGM=['Capacitación ISEM','Citación de Psicología','Manifestación de seguridad','Personal solicitado','Otro'];
+const GROUP={F:['No avisaron','#C0362C'],DM:['Salud (descanso o atención médica)','#2459B3'],PER:['Permisos y licencias','#B7791F'],LS:['Licencia sindical','#7B61FF'],VAC:['Vacaciones','#8C96A8'],SUB:['Subsidio','#8C96A8'],EMO:['Examen médico','#0E9F8E'],REN:['Renuncia','#3A3F4B'],OT:['Pasó a otro turno','#8C96A8']};
+const S={tab:'LAMP',ok:new Set(),fase:1,mot:{},enviado:false,hora:'',bs:{},prog:[{l:163,m:'Capacitación ISEM',a:'Administración'},{l:190,m:'Capacitación ISEM',a:'Administración'},{l:342,m:'Capacitación ISEM',a:'Administración'},{l:413,m:'Capacitación ISEM',a:'Administración'}]};
+const T=[['LAMP','🔦','Lamparero','Casa de lámparas'],['ADM','🗓','Administración','Programar personal'],['BS','✅','Bienestar Social','Validar ausentismo'],['REP','📊','Reporte','Tablero del día']];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ini=n=>n.split(' ').slice(0,2).map(x=>x[0]).join('');
+const isProg=l=>S.prog.find(p=>p.l===l);
+const pend=()=>LAMPS.filter(l=>!S.ok.has(l)&&!isProg(l));
+const bsMot=l=>(S.bs[l]&&S.bs[l].mot)||DEF[S.mot[l]];
+const code=l=>BSC[bsMot(l)]||S.mot[l];
+const corr=l=>S.bs[l]&&S.bs[l].mot&&BSC[S.bs[l].mot]!==S.mot[l];
+const nval=()=>pend().filter(l=>S.bs[l]&&S.bs[l].ok).length;
+function chrome(){
+ $('#tabs').innerHTML=T.map(([k,i,n,d])=>`<button class="${S.tab===k?'on':''}" data-t="${k}"><span style="font-size:18px">${i}</span><span>${n}<small>${d}</small></span></button>`).join('');
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
+ const st=[['ADM','Programación','Administración',S.prog.length+' programados',true],['LAMP','Control de lámparas','Lamparero',S.enviado?'Enviado '+S.hora:(S.ok.size?S.ok.size+' marcados':'En curso'),S.enviado],['BS','Validación','Bienestar Social',S.enviado?nval()+' de '+pend().length+' validados':'Espera al lamparero',S.enviado&&nval()===pend().length],['REP','Reporte','Automático',S.enviado?'Disponible':'Pendiente',S.enviado&&nval()===pend().length]];
+ const now=!S.enviado?'LAMP':nval()<pend().length?'BS':'REP';
+ $('#flow').innerHTML=st.map(([k,t,w,s,d],i)=>`<div class="fs ${d?'done':''} ${k===now&&!d?'now':''}" data-t2="${k}"><div class="n">${d?'✓':i+1}</div><div><b>${t}</b><small>${w} · ${s}</small></div></div>`).join('');
+ document.querySelectorAll('[data-t2]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t2;render()})}
+function render(){chrome();({LAMP:vLamp,ADM:vAdm,BS:vBS,REP:vRep})[S.tab]()}
+/* ---------- LAMPARERO ---------- */
+let MSG='';
+function marcar(n){if(!W[n])MSG=`<div class="c p-r">⚠ La lámpara ${n} no es de esta guardia</div>`;else if(isProg(n))MSG=`<div class="c p-b">ℹ ${n} · ${esc(W[n])} — programado: ${esc(isProg(n).m)}</div>`;else if(S.ok.has(n))MSG=`<div class="c p-g">${n} · ${esc(W[n])} ya tenía ✓</div>`;else{S.ok.add(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara</div>`}vLamp();chrome();setTimeout(()=>{const i=$('#in');if(i){i.value='';i.focus()}},0)}
+function vLamp(){
+ const P=pend(),tot=LAMPS.length-S.prog.length;
+ if(S.enviado){$('#app').innerHTML=`<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">✅</div><h2 style="color:var(--ok);margin:6px 0">Reporte enviado a las ${S.hora}</h2><p class="mu">Ingresaron <b>${S.ok.size}</b> · Programados <b>${S.prog.length}</b> · No vinieron <b>${P.length}</b>. Bienestar Social ya lo tiene para validar.</p><button class="btn gh" id="re">Empezar la prueba de nuevo</button></div>`;$('#re').onclick=()=>{S.ok=new Set();S.fase=1;S.mot={};S.enviado=false;S.bs={};MSG='';render()};return}
+ if(S.fase===1){
+  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 1 · Entrega de lámparas</h2><p>El trabajador te dice su número: escríbelo y presiona <b>Enter</b>. Si no viene, no hagas nada.</p></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="in" class="big" inputmode="numeric" placeholder="N° lámpara"><button class="btn" id="mk">Marcar ✓</button></div>
+  <div class="who" id="who">${MSG}</div>
+  <div class="kp" style="margin-top:6px"><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>Recogieron</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados (no vienen)</span></div><div class="k"><b>${tot-S.ok.size}</b><span>Aún no recogen</span></div></div>
+  <div class="leg"><span class="pill p-ok">✓ Recogió</span><span class="pill p-b">Programado por Administración</span><span class="pill p-g">Aún no recoge</span></div>
+  <div class="grid">${LAMPS.map(l=>{const p=isProg(l);return `<div class="cel ${S.ok.has(l)?'ok':p?'pg':''}" data-l="${l}">${S.ok.has(l)?'✓ ':''}${l}<small>${p?'ISEM':esc(W[l].split(' ')[0])}</small></div>`}).join('')}</div></div>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:200px">Cuando termine el ingreso del turno:</span><button class="btn gh sm" id="sim">⏩ Simular que llegó el resto (solo para la reunión)</button><button class="btn am" id="ci">Cerrar ingreso →</button></div>`;
+  const i=$('#in');i.focus();i.oninput=()=>{const n=+i.value,w=$('#who');if(!i.value){w.innerHTML=MSG;return}if(W[n]){const p=isProg(n);w.innerHTML=`<div class="c ${p?'p-b':S.ok.has(n)?'p-g':''}" style="${p||S.ok.has(n)?'':'background:#EEF3FB;color:var(--az)'}"><span class="av">${ini(W[n])}</span>${n} · ${esc(W[n])}${p?' — programado: '+esc(p.m):S.ok.has(n)?' — ya tiene ✓':' — presiona Enter ✓'}</div>`}else{const m=LAMPS.filter(l=>String(l).startsWith(i.value));w.innerHTML=m.length?(m.length<=6?'<span class="mu sm">¿Es alguno de estos? '+m.map(l=>`<b>${l}</b> ${esc(W[l].split(' ')[0])}`).join(' · ')+'</span>':''):'<div class="c p-r">⚠ Ese número no es de esta guardia</div>'}};
+  i.onkeydown=e=>{if(e.key==='Enter'&&+i.value)marcar(+i.value)};$('#mk').onclick=()=>{if(+i.value)marcar(+i.value)};
+  document.querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>marcar(+d.dataset.l));
+  $('#sim').onclick=()=>{const no=[108,233,749,851,876,941,1158,1555];LAMPS.forEach(l=>{if(!no.includes(l)&&!isProg(l))S.ok.add(l)});MSG='';render()};
+  $('#ci').onclick=()=>{S.fase=2;MSG='';render()};return}
+ const falta=P.filter(l=>!S.mot[l]).length;
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 2 · ¿Por qué no vino a trabajar?</h2><p>Estas <b>${P.length} lámparas</b> no se recogieron. Toca el motivo de cada una. Si no sabes, toca <b>No avisó</b>: Bienestar Social lo revisa.</p></div><div class="r"><span class="pill ${falta?'p-y':'p-ok'}">${P.length-falta} de ${P.length} listos</span></div></div>
+ ${P.map(l=>`<div class="it"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">${esc(LAB[l]||'Acchilla')}</div></div></div><div class="mot" style="margin-top:10px">${LM.map(([k,n,ic])=>`<button class="mb ${k==='F'?'f':''} ${S.mot[l]===k?'on':''}" data-m="${l}|${k}">${ic} ${n}</button>`).join('')}</div></div>`).join('')}
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn gh" id="bk">← Volver</button><button class="btn gh sm" id="auto">⏩ Llenar motivos de ejemplo (solo para la reunión)</button><span style="flex:1"></span><button class="btn am" id="env" ${falta?'style="opacity:.55"':''}>Enviar reporte ✓</button></div>${falta?`<div class="sm" style="color:var(--r);margin-top:8px">Falta el motivo de ${falta} lámpara${falta>1?'s':''}.</div>`:''}</div>`;
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[l,k]=b.dataset.m.split('|');S.mot[+l]=k;vLamp()});
+ $('#bk').onclick=()=>{S.fase=1;render()};
+ $('#auto').onclick=()=>{const ej={108:'DM',233:'VAC',749:'F',851:'F',876:'F',941:'SUB',1158:'F',1555:'F'};P.forEach(l=>S.mot[l]=ej[l]||'F');vLamp()};
+ $('#env').onclick=()=>{if(P.some(l=>!S.mot[l]))return;S.enviado=true;S.hora='07:32';render()}}
+/* ---------- ADMINISTRACIÓN ---------- */
+function vAdm(){
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Programar personal</h2><p>Registra con anticipación a quienes no irán a su labor. En la hoja del lamparero salen en azul y no cuentan como falta.</p></div></div>
+ <div class="two"><div><div class="lbl">Motivo</div><select class="sel" id="pm">${PROGM.map(m=>`<option>${m}</option>`).join('')}</select></div><div><div class="lbl">Fecha y turno</div><select class="sel"><option>18/12/2026 · Día</option><option>18/12/2026 · Noche</option><option>19/12/2026 · Día</option></select></div></div>
+ <div class="lbl">N° de lámpara</div><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pl" class="inp" inputmode="numeric" placeholder="Ej.: 1044" style="width:180px"><button class="btn" id="pa">Agregar</button></div><div class="who" id="pmsg"></div></div>
+ <div class="card"><div class="ttl"><div><h2>Programados · 18/12 · día</h2><p>${S.prog.length} trabajadores</p></div></div><table><tr><th>Lámpara</th><th>Trabajador</th><th>Motivo</th><th>Registrado por</th></tr>${S.prog.map(p=>`<tr><td><b>${p.l}</b></td><td>${esc(W[p.l]||'')}</td><td><span class="pill p-b">${esc(p.m)}</span></td><td class="mu">${esc(p.a)}</td></tr>`).join('')}</table></div>`;
+ const pl=$('#pl');pl.oninput=()=>{const n=+pl.value;$('#pmsg').innerHTML=W[n]?`<div class="c" style="background:#EEF3FB;color:var(--az)"><span class="av">${ini(W[n])}</span>${n} · ${esc(W[n])}</div>`:''};
+ $('#pa').onclick=()=>{const l=+pl.value;if(!W[l]){$('#pmsg').innerHTML='<div class="c p-r">Esa lámpara no es de esta guardia</div>';return}if(isProg(l)){$('#pmsg').innerHTML='<div class="c p-g">Ya estaba programado</div>';return}S.prog.push({l,m:$('#pm').value,a:'Administración'});S.ok.delete(l);delete S.mot[l];render()}}
+/* ---------- BIENESTAR ---------- */
+function vBS(){
+ if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">⏳</div><h2>Todavía no llega el reporte de la casa de lámparas</h2><p>Para la prueba: entra a <b>Lamparero</b>, cierra el ingreso y envía el reporte.</p></div>`;return}
+ const P=pend().sort((a,b)=>((S.mot[a]==='F'?0:1)-(S.mot[b]==='F'?0:1))||a-b),v=nval();
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Validar ausentismo</h2><p>La lista llega sola desde la casa de lámparas. Confirma o corrige el motivo, cómo lo verificaste y la evidencia. Lo demás ya está puesto.</p></div><div class="r"><button class="btn gh sm" data-go="REP">📊 Ver reporte</button></div></div>
+ <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Validados ${v} de ${P.length}</span><span class="mu">${Math.round(v*100/P.length)}%</span></div><div class="prog"><div style="width:${v*100/P.length}%"></div></div></div>
+ ${P.map(l=>{const b=S.bs[l]||{},m=bsMot(l),ok=b.ok;return `<div class="it ${ok?'v':''}"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">Guardia B · Día · Acchilla · ${esc(LAB[l]||'')} · 📞 ${CEL[l]||'—'}</div></div>
+ <div class="st"><span class="pill p-g">Lamparero: ${LMN[S.mot[l]]}</span>${corr(l)?'<span class="pill p-y">✎ Corregido por Bienestar</span>':''}${ok?'<span class="pill p-ok">✔ Validado</span>':''}</div></div>
+ ${ok?`<div class="sm" style="margin-top:10px"><b>${esc(m)}</b>${b.aut?' · autorizado por <b>'+esc(b.aut)+'</b>':''} · ${esc(b.seg||'')} · ${esc(b.ev||'')} <button class="btn gh sm" data-ed="${l}" style="margin-left:8px">Editar</button></div>`:`
+ <div class="two"><div><div class="lbl">Motivo verificado</div><select class="sel" data-f="mot|${l}">${BSM.map(([x])=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></div>
+ ${NEED_AUT.includes(m)?`<div><div class="lbl">¿Quién lo autorizó? *</div><select class="sel" data-f="aut|${l}"><option value="">Elegir…</option>${AUT.map(x=>`<option ${x===b.aut?'selected':''}>${x}</option>`).join('')}</select></div>`:'<div></div>'}</div>
+ <div class="lbl">¿Cómo lo verificaste?</div><div class="chips">${SEG.map(x=>`<button class="ch ${x===(b.seg||'Llamada')?'on':''}" data-c="seg|${l}|${x}">${x}</button>`).join('')}</div>
+ <div class="lbl">Evidencia</div><div class="chips">${EVI.map(x=>`<button class="ch ${x===(b.ev||'Sin evidencia')?'on':''}" data-c="ev|${l}|${x}">${x}</button>`).join('')}</div>
+ <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" data-ok="${l}">✔ Validar</button><span class="sm" id="er${l}" style="color:var(--r)"></span></div>`}</div>`}).join('')}`;
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render()});
+ const set=(l,k,v)=>{S.bs[l]=S.bs[l]||{};S.bs[l][k]=v};
+ document.querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{const[k,l]=e.dataset.f.split('|');set(+l,k,e.value);if(k==='mot'&&!NEED_AUT.includes(e.value))delete S.bs[+l].aut;render()});
+ document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const[k,l,v]=e.dataset.c.split('|');set(+l,k,v);render()});
+ document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=()=>{S.bs[+e.dataset.ed].ok=false;render()});
+ document.querySelectorAll('[data-ok]').forEach(e=>e.onclick=()=>{const l=+e.dataset.ok,m=bsMot(l);set(l,'mot',m);if(NEED_AUT.includes(m)&&!(S.bs[l].aut)){$('#er'+l).textContent='Indica quién autorizó el permiso.';return}set(l,'seg',S.bs[l].seg||'Llamada');set(l,'ev',S.bs[l].ev||'Sin evidencia');set(l,'ok',true);render()})}
+/* ---------- REPORTE ---------- */
+function repHTML(){
+ const P=pend(),tot=LAMPS.length,f=P.filter(l=>code(l)==='F'),fo=P.length,pc=x=>(Math.round(x*1000/tot)/10).toString().replace('.',',')+'%';
+ const G={};P.forEach(l=>{const c=code(l);(G[c]=G[c]||[]).push(l)});const ks=Object.keys(G).sort((a,b)=>(a==='F'?-1:b==='F'?1:G[b].length-G[a].length));const mx=Math.max(1,...ks.map(k=>G[k].length));
+ const C=P.filter(corr),v=nval(),sem=fo*100/tot<5?['🟢 Normal','#17803D']:fo*100/tot<=10?['🟡 Atención','#7A5A00']:['🔴 Crítico','#C0362C'];
+ return `<div class="card" style="background:linear-gradient(0deg,#fff,#fff)"><div class="ttl"><div><h2>Reporte de ausentismo · Acchilla · Guardia B · Día</h2><p>Viernes 18/12/2026 · Lamparero envió 07:32 · Bienestar Social validó ${v} de ${fo}</p></div><div class="r"><span class="pill" style="background:#EEF1F6;color:${sem[1]};font-size:14px">${sem[0]} · ${pc(fo)}</span></div></div>
+ <div class="kp"><div class="k"><b>${tot}</b><span>Programados</span></div><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>En operación</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados por Adm.</span></div><div class="k"><b style="color:#B7791F">${fo}</b><span>Fuera de operación · ${pc(fo)}</span></div><div class="k"><b style="color:var(--r)">${f.length}</b><span>No avisaron</span></div><div class="k"><b style="color:var(--ok)">${fo-f.length}</b><span>Con justificación</span></div></div></div>
+ <div class="two"><div class="card"><div class="ttl"><div><h2>¿Por qué no estuvieron?</h2><p>Motivo validado por Bienestar Social</p></div></div>${ks.map(k=>`<div class="bar"><span><b>${GROUP[k][0]}</b></span><div class="t"><div style="width:${G[k].length*100/mx}%;background:${GROUP[k][1]}"></div></div><b style="text-align:right">${G[k].length}</b></div>`).join('')}<div class="bar"><span><b>Programados (ISEM)</b></span><div class="t"><div style="width:${S.prog.length*100/mx}%;background:#2459B3"></div></div><b style="text-align:right">${S.prog.length}</b></div></div>
+ <div class="card"><div class="ttl"><div><h2>Calidad del registro</h2><p>Lo que marcó la casa de lámparas frente a lo validado</p></div></div>
+ <div class="kp"><div class="k"><b style="color:var(--ok)">${v}/${fo}</b><span>Validados por Bienestar</span></div><div class="k"><b style="color:${C.length?'#B7791F':'var(--ok)'}">${C.length}</b><span>Corregidos (fallas del lamparero)</span></div></div>
+ ${C.length?C.map(l=>`<div class="al">✎ <b>${l} · ${esc(W[l])}</b>: lamparero puso <b>${LMN[S.mot[l]]}</b> → Bienestar validó <b>${esc(bsMot(l))}</b></div>`).join(''):'<p class="mu sm" style="margin-top:10px">Sin correcciones: lo que marcó el lamparero coincide con Bienestar.</p>'}</div></div>
+ <div class="card"><div class="ttl"><div><h2>Detalle por trabajador</h2><p>${fo} fuera de operación + ${S.prog.length} programados</p></div></div><div style="overflow-x:auto"><table><tr><th>Trabajador</th><th>Labor</th><th>Motivo validado</th><th>Autorizó</th><th>Verificación</th><th>Estado</th></tr>
+ ${P.sort((a,b)=>(code(a)==='F'?-1:0)-(code(b)==='F'?-1:0)).map(l=>{const b=S.bs[l]||{};return `<tr><td><b>${l}</b> · ${esc(W[l])}</td><td class="mu">${esc(LAB[l]||'—')}</td><td><span class="pill ${code(l)==='F'?'p-r':'p-ok'}">${esc(bsMot(l))}</span></td><td class="sm">${esc(b.aut||'—')}</td><td class="sm mu">${b.ok?esc(b.seg)+' · '+esc(b.ev):'—'}</td><td>${b.ok?'<span class="pill p-ok">✔ Validado</span>':'<span class="pill p-y">Pendiente</span>'}${corr(l)?' <span class="pill p-y">✎ Corregido</span>':''}</td></tr>`}).join('')}
+ ${S.prog.map(p=>`<tr><td><b>${p.l}</b> · ${esc(W[p.l]||'')}</td><td class="mu">—</td><td><span class="pill p-b">${esc(p.m)}</span></td><td class="sm">${esc(p.a)}</td><td class="sm mu">Programado</td><td><span class="pill p-b">Programado</span></td></tr>`).join('')}</table></div></div>`}
+function vRep(){
+ if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">📊</div><h2>El reporte aparece cuando el lamparero envía</h2><p>Para la prueba: entra a <b>Lamparero</b> y envía el reporte.</p></div>`;return}
+ $('#app').innerHTML=`<div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:220px">Este reporte se arma solo. Bienestar Social lo puede descargar y enviar.</span><button class="btn" id="dl">⬇ Descargar reporte</button></div>`+repHTML();
+ $('#dl').onclick=async()=>{const css=document.querySelector('style').outerHTML;const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reporte de ausentismo 18-12-2026</title>${css}<style>@media print{.noprint{display:none}}</style></head><body><div class="top" style="padding-bottom:14px"><div class="h"><div class="logo">SBC</div><div><h1>Reporte de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">COPSEM · U.M. Julcani · Viernes 18/12/2026</div></div></div></div><main>${repHTML()}<p class="mu sm">Generado por Alerta SBC · Control y Validación de Ausentismo.</p><button class="btn noprint" onclick="print()">🖨 Imprimir / guardar PDF</button></main></body></html>`;
+  const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_18-12-2026.html';
+  try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
+render();
+</script>
+</body>
+</html>
