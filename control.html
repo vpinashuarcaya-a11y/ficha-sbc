@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 </head>
 <body>
 <div class="top">
- <div class="h"><div class="logo">SBC</div><div><h1>Control y Validación de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">Alerta SBC · COPSEM · U.M. Julcani · prueba con datos de ejemplo</div></div>
+ <div class="h"><div class="logo">SBC</div><div><h1>Control y Validación de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8" id="subt">Alerta SBC · COPSEM · U.M. Julcani · prueba con datos de ejemplo</div></div>
  <div class="ctx" id="ctx"><span>📅 Viernes 18/12/2026</span><span>Guardia B</span><span>☀ Turno día</span><span>Acchilla</span></div></div>
  <div class="tabs" id="tabs"></div>
 </div>
@@ -159,7 +159,7 @@ function vLamp(){
  const P=pend(),tot=LAMPS.length-S.prog.length;
  if(S.enviado){$('#app').innerHTML=`<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">✅</div><h2 style="color:var(--ok);margin:6px 0">Reporte enviado a las ${S.hora}</h2><p class="mu">Ingresaron <b>${S.ok.size}</b> · Programados <b>${S.prog.length}</b> · No vinieron <b>${P.length}</b>. Bienestar Social ya lo tiene para validar.</p>${REAL?'<p class="mu sm">Quedó guardado en el servidor. Si te equivocaste, toca <b>Corregir</b>.</p><button class="btn gh" id="re">Corregir</button>':'<button class="btn gh" id="re">Empezar la prueba de nuevo</button>'}</div>`;$('#re').onclick=()=>{if(REAL){S.enviado=false;S.fase=2;guardar();render();return}S.ok=new Set();S.fase=1;S.mot={};S.enviado=false;S.bs={};MSG='';render()};return}
  if(S.fase===1){
-  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 1 · Entrega de lámparas</h2><p>El trabajador te dice su número: escríbelo y presiona <b>Enter</b>. Si no viene, no hagas nada.</p></div></div>
+  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 1 · Entrega de lámparas</h2><p>El trabajador te dice su número: escríbelo y presiona <b>Enter</b>. Si no viene, no hagas nada. ¿Te equivocaste? Toca la lámpara con ✓ para quitarlo.</p></div></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="in" class="big" inputmode="numeric" placeholder="N° lámpara"><button class="btn" id="mk">Marcar ✓</button></div>
   <div class="who" id="who">${MSG}</div>
   <div class="kp" style="margin-top:6px"><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>Recogieron</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados o fuera (no vienen)</span></div><div class="k"><b>${tot-S.ok.size}</b><span>Aún no recogen</span></div></div>
@@ -168,7 +168,7 @@ function vLamp(){
   <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:200px">Cuando termine el ingreso del turno:</span>${REAL?"":`<button class="btn gh sm" id="sim">⏩ Simular que llegó el resto (solo para la reunión)</button>`}<button class="btn am" id="ci">Cerrar ingreso →</button></div>`;
   const i=$('#in');i.focus();i.oninput=()=>{const n=+i.value,w=$('#who');if(!i.value){w.innerHTML=MSG;return}if(W[n]){const p=isProg(n);w.innerHTML=`<div class="c ${p?'p-b':S.ok.has(n)?'p-g':''}" style="${p||S.ok.has(n)?'':'background:#EEF3FB;color:var(--az)'}"><span class="av">${ini(W[n])}</span>${n} · ${esc(W[n])}${p?' — programado: '+esc(p.m):S.ok.has(n)?' — ya tiene ✓':' — presiona Enter ✓'}</div>`}else{const m=LAMPS.filter(l=>String(l).startsWith(i.value));w.innerHTML=m.length?(m.length<=6?'<span class="mu sm">¿Es alguno de estos? '+m.map(l=>`<b>${l}</b> ${esc(W[l].split(' ')[0])}`).join(' · ')+'</span>':''):'<div class="c p-r">⚠ Ese número no es de esta guardia</div>'}};
   i.onkeydown=e=>{if(e.key==='Enter'&&+i.value)marcar(+i.value)};$('#mk').onclick=()=>{if(+i.value)marcar(+i.value)};
-  document.querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>marcar(+d.dataset.l));
+  document.querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>{const l=+d.dataset.l;if(S.ok.has(l)){if(confirm('¿Quitar el ✓ de la lámpara '+l+' ('+W[l]+')?')){S.ok.delete(l);MSG='<div class="c p-g">Se quitó el ✓ de '+l+'</div>';guardar();render()}}else marcar(l)});
   if($('#sim'))$('#sim').onclick=()=>{const no=[108,233,749,851,876,941,1158,1555];LAMPS.forEach(l=>{if(!no.includes(l)&&!isProg(l))S.ok.add(l)});MSG='';render()};
   $('#ci').onclick=()=>{if(REAL&&!confirm('¿Cerrar el ingreso? Las lámparas que no se recogieron pasan al paso 2.'))return;S.fase=2;MSG='';guardar();render()};return}
  const falta=P.filter(l=>!S.mot[l]).length;
@@ -228,7 +228,7 @@ function vRep(){
   const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_18-12-2026.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
-if(REAL){S.fecha=hoyStr(new Date());S.casa='Julcani';[S.g,S.turno]=guardiaTurno();cargarGuardia();ctxReal();render();restaurar()}else render();
+if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.fecha=hoyStr(new Date());S.casa='Julcani';[S.g,S.turno]=guardiaTurno();cargarGuardia();ctxReal();render();restaurar()}else render();
 </script>
 </body>
 </html>
