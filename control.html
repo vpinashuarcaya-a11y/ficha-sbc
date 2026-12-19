@@ -70,21 +70,21 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .empty{text-align:center;color:var(--mu);padding:30px}
 .mu{color:var(--mu)}.sm{font-size:13px}
 @media(max-width:700px){.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 32px}.ctx{margin-left:0}}
-</style>
+.cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}</style>
 </head>
 <body>
 <div class="top">
  <div class="h"><div class="logo">SBC</div><div><h1>Control y Validación de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">Alerta SBC · COPSEM · U.M. Julcani · prueba con datos de ejemplo</div></div>
- <div class="ctx"><span>📅 Viernes 18/12/2026</span><span>Guardia B</span><span>☀ Turno día</span><span>Acchilla</span></div></div>
+ <div class="ctx" id="ctx"><span>📅 Viernes 18/12/2026</span><span>Guardia B</span><span>☀ Turno día</span><span>Acchilla</span></div></div>
  <div class="tabs" id="tabs"></div>
 </div>
 <div class="flow" id="flow"></div>
 <main id="app"></main>
 <script>
-const W={15:'Huincho Chávez Victoriano',28:'Taipe Gala Jorge',37:'Lima Segama Wilser',62:'Pérez Sedano Lorenzo',70:'Sedano Unocc Óscar',71:'Taipe Pérez Roger',72:'Taype Mallqui Percy',108:'Taipe Huarcaya Gregorio',120:'Tito Martínez Zenobio',127:'Meza Quispe Fernando',129:'Vargas Pérez Mario',130:'Vargas Crispín Emiterio',163:'Calero Hilario José Luis',190:'Aparco Sotacuro Juan Carlos',198:'Huincho Lima Griselio',199:'Ccama Taipe José Luis',233:'Unocc Ichpas Artemio',250:'Pérez Taipe Moisés',268:'Cuchula Lima Raúl',300:'Quispe Huincho Marcos',342:'Loayza Soto Ismael',413:'Taipe Vargas Juan Pablo',468:'Illanes Condori Glicerio',529:'Huamán Ccora Elías',543:'Rojas Lima Saúl',555:'Ccanto Taipe Hugo',562:'Quispe Lapa Mario',616:'Lima Sedano Edwin',618:'Vargas Ccama Cristian',639:'Pérez Ticllas Daniel',643:'Huayra Ccanto Jesús',650:'Taipe Sedano Hernán',749:'Quispe Quichca Pedro',813:'Taipe Vargas Eduardo',851:'Quichca Sánchez Rubén',876:'Unocc Sullcaray Vicente',941:'Ccama Taipe Luis',976:'Ticllasuca Ñahuincopa Daniel',1158:'Aparco Inga Julián',1555:'Urbina Crispín Richard'};
-const LAB={749:'TJ 068 50 52',851:'TJ 471 20',876:'TJ 565',1158:'CH 522 48',1555:'TJ 028 44 46',108:'Izaje',233:'TJ 471 20',941:'Carrilano 02'};
-const CEL={749:'946 619 754',851:'971 802 797',876:'907 192 100',1158:'980 306 103',1555:'935 247 366',108:'920 523 273',233:'968 164 488',941:'914 455 018'};
-const LAMPS=Object.keys(W).map(Number);
+let W={15:'Huincho Chávez Victoriano',28:'Taipe Gala Jorge',37:'Lima Segama Wilser',62:'Pérez Sedano Lorenzo',70:'Sedano Unocc Óscar',71:'Taipe Pérez Roger',72:'Taype Mallqui Percy',108:'Taipe Huarcaya Gregorio',120:'Tito Martínez Zenobio',127:'Meza Quispe Fernando',129:'Vargas Pérez Mario',130:'Vargas Crispín Emiterio',163:'Calero Hilario José Luis',190:'Aparco Sotacuro Juan Carlos',198:'Huincho Lima Griselio',199:'Ccama Taipe José Luis',233:'Unocc Ichpas Artemio',250:'Pérez Taipe Moisés',268:'Cuchula Lima Raúl',300:'Quispe Huincho Marcos',342:'Loayza Soto Ismael',413:'Taipe Vargas Juan Pablo',468:'Illanes Condori Glicerio',529:'Huamán Ccora Elías',543:'Rojas Lima Saúl',555:'Ccanto Taipe Hugo',562:'Quispe Lapa Mario',616:'Lima Sedano Edwin',618:'Vargas Ccama Cristian',639:'Pérez Ticllas Daniel',643:'Huayra Ccanto Jesús',650:'Taipe Sedano Hernán',749:'Quispe Quichca Pedro',813:'Taipe Vargas Eduardo',851:'Quichca Sánchez Rubén',876:'Unocc Sullcaray Vicente',941:'Ccama Taipe Luis',976:'Ticllasuca Ñahuincopa Daniel',1158:'Aparco Inga Julián',1555:'Urbina Crispín Richard'};
+let LAB={749:'TJ 068 50 52',851:'TJ 471 20',876:'TJ 565',1158:'CH 522 48',1555:'TJ 028 44 46',108:'Izaje',233:'TJ 471 20',941:'Carrilano 02'};
+let CEL={749:'946 619 754',851:'971 802 797',876:'907 192 100',1158:'980 306 103',1555:'935 247 366',108:'920 523 273',233:'968 164 488',941:'914 455 018'};
+let LAMPS=Object.keys(W).map(Number);
 // motivos del lamparero (simples)
 const LM=[['F','No avisó','🚫'],['DM','Descanso médico','🩺'],['SUB','Subsidio','🏥'],['VAC','Vacaciones','🏖'],['PER','Permiso','📝'],['LS','Licencia sindical','🤝'],['EMO','Examen médico','🧪'],['OT','Pasó a otro turno','🔁']];
 const LMN=Object.fromEntries(LM.map(x=>[x[0],x[1]]));
@@ -108,6 +108,42 @@ const bsMot=l=>(S.bs[l]&&S.bs[l].mot)||DEF[S.mot[l]];
 const code=l=>BSC[bsMot(l)]||S.mot[l];
 const corr=l=>S.bs[l]&&S.bs[l].mot&&BSC[S.bs[l].mot]!==S.mot[l];
 const nval=()=>pend().filter(l=>S.bs[l]&&S.bs[l].ok).length;
+
+/* ===== MODO REAL (dentro de la app Alerta SBC) ===== */
+const PA=(()=>{try{const P=window.parent;return P&&P!==window&&P.eval('typeof DATA!=="undefined"&&!!DATA&&!!DATA.W')?P:null}catch(e){return null}})();
+const REAL=!!PA;let ALL={},INFO={},SAVE_T=null,SYNC='';
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const hoyStr=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const titC=t=>String(t||'').toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
+function casaDe(w){const m=PA.minaDe(w);return m==='ACCHILLA'?'Acchilla':m==='ESTELA'?'Julcani':''}
+function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN';for(const g of['A','B','C']){const t=PA.turnoDe(g,d);if(t&&t.k===k)return[g,k==='TD'?'D':'N']}return['A','D']}
+function cargarGuardia(){
+ ALL={};INFO={};const W2={},L2={},prog=[];
+ (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.lp;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
+  if(PA.guardiaDe(w)!==S.g||casaDe(w)!==S.casa)return;
+  W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
+  if(String(ds.es||'').toUpperCase()==='NO OPERATIVO')prog.push({l:lp,m:titC(ds.et||'Fuera de operación'),a:'Distribución'})});
+ W=W2;LAB=L2;CEL={};LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
+ S.prog=prog;S.ok=new Set();S.mot={};S.fase=1;S.enviado=false;S.hora='';S.bs={};S.extra=[];MSG='';
+}
+const clave=()=>[S.fecha,S.g,S.turno,S.casa].join('|');
+function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,estado:estado||(S.enviado?'enviado':'borrador'),hora:S.hora,fase:S.fase,ok:[...S.ok],mot:S.mot,extra:S.extra||[],prog:S.prog.filter(p=>p.a!=='Distribución'),bs:S.bs,act:new Date().toISOString()}}
+function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
+ clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
+function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
+function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.bs=r.bs||{};(r.prog||[]).forEach(p=>{if(!S.prog.find(x=>x.l===p.l))S.prog.push(p)});
+ (S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]){W[l]=titC(w.n);LAB[l]='Otra zona o guardia';}});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
+ S.ok.forEach(l=>{S.prog=S.prog.filter(p=>!(p.l===l&&p.a==='Distribución'))});
+ S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
+async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
+ let srv=null;try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
+ if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}pintaSync();render()}
+function ctxReal(){const d=new Date();$('#ctx').innerHTML=`<span>📅 ${DIAS[d.getDay()]} ${S.fecha}</span>
+ <select id="cx-g" class="cx">${['A','B','C'].map(g=>`<option value="${g}" ${g===S.g?'selected':''}>Guardia ${g}</option>`).join('')}</select>
+ <select id="cx-t" class="cx"><option value="D" ${S.turno==='D'?'selected':''}>☀ Turno día</option><option value="N" ${S.turno==='N'?'selected':''}>🌙 Turno noche</option></select>
+ <select id="cx-c" class="cx">${['Julcani','Acchilla'].map(c=>`<option value="${c}" ${c===S.casa?'selected':''}>Casa ${c}${c==='Julcani'?' (Estela)':''}</option>`).join('')}</select><span id="sync" style="opacity:.85">${SYNC}</span>`;
+ const ch=()=>{S.g=$('#cx-g').value;S.turno=$('#cx-t').value;S.casa=$('#cx-c').value;cargarGuardia();SYNC='';ctxReal();render();restaurar()};
+ ['#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch)}
 function chrome(){
  $('#tabs').innerHTML=T.map(([k,i,n,d])=>`<button class="${S.tab===k?'on':''}" data-t="${k}"><span style="font-size:18px">${i}</span><span>${n}<small>${d}</small></span></button>`).join('');
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
@@ -118,31 +154,31 @@ function chrome(){
 function render(){chrome();({LAMP:vLamp,ADM:vAdm,BS:vBS,REP:vRep})[S.tab]()}
 /* ---------- LAMPARERO ---------- */
 let MSG='';
-function marcar(n){if(!W[n])MSG=`<div class="c p-r">⚠ La lámpara ${n} no es de esta guardia</div>`;else if(isProg(n))MSG=`<div class="c p-b">ℹ ${n} · ${esc(W[n])} — programado: ${esc(isProg(n).m)}</div>`;else if(S.ok.has(n))MSG=`<div class="c p-g">${n} · ${esc(W[n])} ya tenía ✓</div>`;else{S.ok.add(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara</div>`}vLamp();chrome();setTimeout(()=>{const i=$('#in');if(i){i.value='';i.focus()}},0)}
+function marcar(n){if(!W[n]&&REAL&&ALL[n]){W[n]=titC(ALL[n].n);LAB[n]='Otra zona o guardia ('+(PA.guardiaDe(ALL[n])||'?')+')';LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);S.extra=[...(S.extra||[]),n]}if(!W[n])MSG=`<div class="c p-r">⚠ La lámpara ${n} no está en la base de trabajadores</div>`;else if(isProg(n)){const p=isProg(n);if(REAL&&p.a==='Distribución'){S.prog=S.prog.filter(x=>x.l!==n);S.ok.add(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara (la distribución lo tenía fuera: ${esc(p.m)})</div>`}else MSG=`<div class="c p-b">ℹ ${n} · ${esc(W[n])} — programado: ${esc(p.m)}</div>`}else if(S.ok.has(n))MSG=`<div class="c p-g">${n} · ${esc(W[n])} ya tenía ✓</div>`;else{S.ok.add(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara</div>`}guardar();vLamp();chrome();setTimeout(()=>{const i=$('#in');if(i){i.value='';i.focus()}},0)}
 function vLamp(){
  const P=pend(),tot=LAMPS.length-S.prog.length;
- if(S.enviado){$('#app').innerHTML=`<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">✅</div><h2 style="color:var(--ok);margin:6px 0">Reporte enviado a las ${S.hora}</h2><p class="mu">Ingresaron <b>${S.ok.size}</b> · Programados <b>${S.prog.length}</b> · No vinieron <b>${P.length}</b>. Bienestar Social ya lo tiene para validar.</p><button class="btn gh" id="re">Empezar la prueba de nuevo</button></div>`;$('#re').onclick=()=>{S.ok=new Set();S.fase=1;S.mot={};S.enviado=false;S.bs={};MSG='';render()};return}
+ if(S.enviado){$('#app').innerHTML=`<div class="card" style="text-align:center;padding:34px"><div style="font-size:46px">✅</div><h2 style="color:var(--ok);margin:6px 0">Reporte enviado a las ${S.hora}</h2><p class="mu">Ingresaron <b>${S.ok.size}</b> · Programados <b>${S.prog.length}</b> · No vinieron <b>${P.length}</b>. Bienestar Social ya lo tiene para validar.</p>${REAL?'<p class="mu sm">Quedó guardado en el servidor. Si te equivocaste, toca <b>Corregir</b>.</p><button class="btn gh" id="re">Corregir</button>':'<button class="btn gh" id="re">Empezar la prueba de nuevo</button>'}</div>`;$('#re').onclick=()=>{if(REAL){S.enviado=false;S.fase=2;guardar();render();return}S.ok=new Set();S.fase=1;S.mot={};S.enviado=false;S.bs={};MSG='';render()};return}
  if(S.fase===1){
   $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 1 · Entrega de lámparas</h2><p>El trabajador te dice su número: escríbelo y presiona <b>Enter</b>. Si no viene, no hagas nada.</p></div></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="in" class="big" inputmode="numeric" placeholder="N° lámpara"><button class="btn" id="mk">Marcar ✓</button></div>
   <div class="who" id="who">${MSG}</div>
-  <div class="kp" style="margin-top:6px"><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>Recogieron</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados (no vienen)</span></div><div class="k"><b>${tot-S.ok.size}</b><span>Aún no recogen</span></div></div>
+  <div class="kp" style="margin-top:6px"><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>Recogieron</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados o fuera (no vienen)</span></div><div class="k"><b>${tot-S.ok.size}</b><span>Aún no recogen</span></div></div>
   <div class="leg"><span class="pill p-ok">✓ Recogió</span><span class="pill p-b">Programado por Administración</span><span class="pill p-g">Aún no recoge</span></div>
-  <div class="grid">${LAMPS.map(l=>{const p=isProg(l);return `<div class="cel ${S.ok.has(l)?'ok':p?'pg':''}" data-l="${l}">${S.ok.has(l)?'✓ ':''}${l}<small>${p?'ISEM':esc(W[l].split(' ')[0])}</small></div>`}).join('')}</div></div>
-  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:200px">Cuando termine el ingreso del turno:</span><button class="btn gh sm" id="sim">⏩ Simular que llegó el resto (solo para la reunión)</button><button class="btn am" id="ci">Cerrar ingreso →</button></div>`;
+  <div class="grid">${LAMPS.map(l=>{const p=isProg(l);return `<div class="cel ${S.ok.has(l)?'ok':p?'pg':''}" data-l="${l}">${S.ok.has(l)?'✓ ':''}${l}<small>${p?(p.a==='Distribución'?'Fuera':'ISEM'):esc(W[l].split(' ')[0])}</small></div>`}).join('')}</div></div>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:200px">Cuando termine el ingreso del turno:</span>${REAL?"":`<button class="btn gh sm" id="sim">⏩ Simular que llegó el resto (solo para la reunión)</button>`}<button class="btn am" id="ci">Cerrar ingreso →</button></div>`;
   const i=$('#in');i.focus();i.oninput=()=>{const n=+i.value,w=$('#who');if(!i.value){w.innerHTML=MSG;return}if(W[n]){const p=isProg(n);w.innerHTML=`<div class="c ${p?'p-b':S.ok.has(n)?'p-g':''}" style="${p||S.ok.has(n)?'':'background:#EEF3FB;color:var(--az)'}"><span class="av">${ini(W[n])}</span>${n} · ${esc(W[n])}${p?' — programado: '+esc(p.m):S.ok.has(n)?' — ya tiene ✓':' — presiona Enter ✓'}</div>`}else{const m=LAMPS.filter(l=>String(l).startsWith(i.value));w.innerHTML=m.length?(m.length<=6?'<span class="mu sm">¿Es alguno de estos? '+m.map(l=>`<b>${l}</b> ${esc(W[l].split(' ')[0])}`).join(' · ')+'</span>':''):'<div class="c p-r">⚠ Ese número no es de esta guardia</div>'}};
   i.onkeydown=e=>{if(e.key==='Enter'&&+i.value)marcar(+i.value)};$('#mk').onclick=()=>{if(+i.value)marcar(+i.value)};
   document.querySelectorAll('[data-l]').forEach(d=>d.onclick=()=>marcar(+d.dataset.l));
-  $('#sim').onclick=()=>{const no=[108,233,749,851,876,941,1158,1555];LAMPS.forEach(l=>{if(!no.includes(l)&&!isProg(l))S.ok.add(l)});MSG='';render()};
-  $('#ci').onclick=()=>{S.fase=2;MSG='';render()};return}
+  if($('#sim'))$('#sim').onclick=()=>{const no=[108,233,749,851,876,941,1158,1555];LAMPS.forEach(l=>{if(!no.includes(l)&&!isProg(l))S.ok.add(l)});MSG='';render()};
+  $('#ci').onclick=()=>{if(REAL&&!confirm('¿Cerrar el ingreso? Las lámparas que no se recogieron pasan al paso 2.'))return;S.fase=2;MSG='';guardar();render()};return}
  const falta=P.filter(l=>!S.mot[l]).length;
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 2 · ¿Por qué no vino a trabajar?</h2><p>Estas <b>${P.length} lámparas</b> no se recogieron. Toca el motivo de cada una. Si no sabes, toca <b>No avisó</b>: Bienestar Social lo revisa.</p></div><div class="r"><span class="pill ${falta?'p-y':'p-ok'}">${P.length-falta} de ${P.length} listos</span></div></div>
- ${P.map(l=>`<div class="it"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">${esc(LAB[l]||'Acchilla')}</div></div></div><div class="mot" style="margin-top:10px">${LM.map(([k,n,ic])=>`<button class="mb ${k==='F'?'f':''} ${S.mot[l]===k?'on':''}" data-m="${l}|${k}">${ic} ${n}</button>`).join('')}</div></div>`).join('')}
- <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn gh" id="bk">← Volver</button><button class="btn gh sm" id="auto">⏩ Llenar motivos de ejemplo (solo para la reunión)</button><span style="flex:1"></span><button class="btn am" id="env" ${falta?'style="opacity:.55"':''}>Enviar reporte ✓</button></div>${falta?`<div class="sm" style="color:var(--r);margin-top:8px">Falta el motivo de ${falta} lámpara${falta>1?'s':''}.</div>`:''}</div>`;
- document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[l,k]=b.dataset.m.split('|');S.mot[+l]=k;vLamp()});
+ ${P.map(l=>`<div class="it"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">${esc(LAB[l]||'')}</div></div></div><div class="mot" style="margin-top:10px">${LM.map(([k,n,ic])=>`<button class="mb ${k==='F'?'f':''} ${S.mot[l]===k?'on':''}" data-m="${l}|${k}">${ic} ${n}</button>`).join('')}</div></div>`).join('')}
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn gh" id="bk">← Volver</button>${REAL?"":`<button class="btn gh sm" id="auto">⏩ Llenar motivos de ejemplo (solo para la reunión)</button>`}<span style="flex:1"></span><button class="btn am" id="env" ${falta?'style="opacity:.55"':''}>Enviar reporte ✓</button></div>${falta?`<div class="sm" style="color:var(--r);margin-top:8px">Falta el motivo de ${falta} lámpara${falta>1?'s':''}.</div>`:''}</div>`;
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[l,k]=b.dataset.m.split('|');S.mot[+l]=k;guardar();vLamp()});
  $('#bk').onclick=()=>{S.fase=1;render()};
- $('#auto').onclick=()=>{const ej={108:'DM',233:'VAC',749:'F',851:'F',876:'F',941:'SUB',1158:'F',1555:'F'};P.forEach(l=>S.mot[l]=ej[l]||'F');vLamp()};
- $('#env').onclick=()=>{if(P.some(l=>!S.mot[l]))return;S.enviado=true;S.hora='07:32';render()}}
+ if($('#auto'))$('#auto').onclick=()=>{const ej={108:'DM',233:'VAC',749:'F',851:'F',876:'F',941:'SUB',1158:'F',1555:'F'};P.forEach(l=>S.mot[l]=ej[l]||'F');vLamp()};
+ $('#env').onclick=()=>{if(P.some(l=>!S.mot[l]))return;S.enviado=true;S.hora=REAL?new Date().toTimeString().slice(0,5):'07:32';guardar();render()}}
 /* ---------- ADMINISTRACIÓN ---------- */
 function vAdm(){
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Programar personal</h2><p>Registra con anticipación a quienes no irán a su labor. En la hoja del lamparero salen en azul y no cuentan como falta.</p></div></div>
@@ -157,7 +193,7 @@ function vBS(){
  const P=pend().sort((a,b)=>((S.mot[a]==='F'?0:1)-(S.mot[b]==='F'?0:1))||a-b),v=nval();
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Validar ausentismo</h2><p>La lista llega sola desde la casa de lámparas. Confirma o corrige el motivo, cómo lo verificaste y la evidencia. Lo demás ya está puesto.</p></div><div class="r"><button class="btn gh sm" data-go="REP">📊 Ver reporte</button></div></div>
  <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Validados ${v} de ${P.length}</span><span class="mu">${Math.round(v*100/P.length)}%</span></div><div class="prog"><div style="width:${v*100/P.length}%"></div></div></div>
- ${P.map(l=>{const b=S.bs[l]||{},m=bsMot(l),ok=b.ok;return `<div class="it ${ok?'v':''}"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">Guardia B · Día · Acchilla · ${esc(LAB[l]||'')} · 📞 ${CEL[l]||'—'}</div></div>
+ ${P.map(l=>{const b=S.bs[l]||{},m=bsMot(l),ok=b.ok;return `<div class="it ${ok?'v':''}"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">Guardia ${S.g} · ${S.turno==='N'?'Noche':'Día'} · ${S.casa} · ${esc(LAB[l]||'')} · 📞 ${CEL[l]||'—'}</div></div>
  <div class="st"><span class="pill p-g">Lamparero: ${LMN[S.mot[l]]}</span>${corr(l)?'<span class="pill p-y">✎ Corregido por Bienestar</span>':''}${ok?'<span class="pill p-ok">✔ Validado</span>':''}</div></div>
  ${ok?`<div class="sm" style="margin-top:10px"><b>${esc(m)}</b>${b.aut?' · autorizado por <b>'+esc(b.aut)+'</b>':''} · ${esc(b.seg||'')} · ${esc(b.ev||'')} <button class="btn gh sm" data-ed="${l}" style="margin-left:8px">Editar</button></div>`:`
  <div class="two"><div><div class="lbl">Motivo verificado</div><select class="sel" data-f="mot|${l}">${BSM.map(([x])=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -176,7 +212,7 @@ function repHTML(){
  const P=pend(),tot=LAMPS.length,f=P.filter(l=>code(l)==='F'),fo=P.length,pc=x=>(Math.round(x*1000/tot)/10).toString().replace('.',',')+'%';
  const G={};P.forEach(l=>{const c=code(l);(G[c]=G[c]||[]).push(l)});const ks=Object.keys(G).sort((a,b)=>(a==='F'?-1:b==='F'?1:G[b].length-G[a].length));const mx=Math.max(1,...ks.map(k=>G[k].length));
  const C=P.filter(corr),v=nval(),sem=fo*100/tot<5?['🟢 Normal','#17803D']:fo*100/tot<=10?['🟡 Atención','#7A5A00']:['🔴 Crítico','#C0362C'];
- return `<div class="card" style="background:linear-gradient(0deg,#fff,#fff)"><div class="ttl"><div><h2>Reporte de ausentismo · Acchilla · Guardia B · Día</h2><p>Viernes 18/12/2026 · Lamparero envió 07:32 · Bienestar Social validó ${v} de ${fo}</p></div><div class="r"><span class="pill" style="background:#EEF1F6;color:${sem[1]};font-size:14px">${sem[0]} · ${pc(fo)}</span></div></div>
+ return `<div class="card" style="background:linear-gradient(0deg,#fff,#fff)"><div class="ttl"><div><h2>Reporte de ausentismo · ${S.casa} · Guardia ${S.g} · ${S.turno==='N'?'Noche':'Día'}</h2><p>${S.fecha} · Lamparero envió ${S.hora} · Bienestar Social validó ${v} de ${fo}</p></div><div class="r"><span class="pill" style="background:#EEF1F6;color:${sem[1]};font-size:14px">${sem[0]} · ${pc(fo)}</span></div></div>
  <div class="kp"><div class="k"><b>${tot}</b><span>Programados</span></div><div class="k"><b style="color:var(--ok)">${S.ok.size}</b><span>En operación</span></div><div class="k"><b style="color:var(--bl)">${S.prog.length}</b><span>Programados por Adm.</span></div><div class="k"><b style="color:#B7791F">${fo}</b><span>Fuera de operación · ${pc(fo)}</span></div><div class="k"><b style="color:var(--r)">${f.length}</b><span>No avisaron</span></div><div class="k"><b style="color:var(--ok)">${fo-f.length}</b><span>Con justificación</span></div></div></div>
  <div class="two"><div class="card"><div class="ttl"><div><h2>¿Por qué no estuvieron?</h2><p>Motivo validado por Bienestar Social</p></div></div>${ks.map(k=>`<div class="bar"><span><b>${GROUP[k][0]}</b></span><div class="t"><div style="width:${G[k].length*100/mx}%;background:${GROUP[k][1]}"></div></div><b style="text-align:right">${G[k].length}</b></div>`).join('')}<div class="bar"><span><b>Programados (ISEM)</b></span><div class="t"><div style="width:${S.prog.length*100/mx}%;background:#2459B3"></div></div><b style="text-align:right">${S.prog.length}</b></div></div>
  <div class="card"><div class="ttl"><div><h2>Calidad del registro</h2><p>Lo que marcó la casa de lámparas frente a lo validado</p></div></div>
@@ -192,7 +228,7 @@ function vRep(){
   const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_18-12-2026.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
-render();
+if(REAL){S.fecha=hoyStr(new Date());S.casa='Julcani';[S.g,S.turno]=guardiaTurno();cargarGuardia();ctxReal();render();restaurar()}else render();
 </script>
 </body>
 </html>
