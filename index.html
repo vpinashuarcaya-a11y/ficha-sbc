@@ -2303,7 +2303,7 @@ function cargando(t){if(t){$('#carga-t').textContent=t;mostrar('carga',true)}els
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function guardarOff(dni,pw){try{const salt=(crypto.randomUUID?crypto.randomUUID():String(Math.random()));store.set('fsbc_off',{dni,salt,h:await sha(salt+'|'+dni+'|'+pw)})}catch(e){}}
 async function okOff(dni,pw){const o=store.get('fsbc_off',null);if(!o||o.dni!==dni)return false;try{return (await sha(o.salt+'|'+dni+'|'+pw))===o.h}catch(e){return false}}
-async function entrar(){
+async function entrar(){setTimeout(()=>{try{latido()}catch(e){}},500);
   const c=await idbGet('datos');
   if(c&&c.data&&c.dni===USER.dni){DATA_RAW=c.data;VER=c.ver;MAPA=c.mapa||[];CONF=c.conf||{};usarDatos();if(navigator.onLine)setTimeout(()=>descargar(false,true),300)}
   else await descargar(true);
@@ -2388,7 +2388,7 @@ function usarDatos(){
 async function salir(msg){
   if(msg!==undefined)toast(msg||'Sesión cerrada');
   else api({a:'salir'});
-  store.set('fsbc_ses',null);store.set('fsbc_off',null);TOKEN=null;USER=null;DATA=null;DATA_RAW=null;await idbDel('datos');
+  store.set('fsbc_ses',null);store.set('fsbc_off',null);store.set('fsbc_vivo',0);TOKEN=null;USER=null;DATA=null;DATA_RAW=null;await idbDel('datos');
   setTimeout(()=>location.reload(),msg?1800:300);
 }
 function menuUsuario(){
@@ -2803,6 +2803,8 @@ async function actualizarTodo(){
   try{sessionStorage.setItem('fsbc_unlock',String(Date.now()))}catch(e){}
   location.reload();
 }
+const VIVO_MS=30*60000;const latido=()=>{if(TOKEN&&USER)store.set('fsbc_vivo',Date.now())};
+setInterval(()=>{if(!document.hidden)latido()},20000);document.addEventListener('visibilitychange',latido);addEventListener('pagehide',latido);
 addEventListener('online',est);addEventListener('offline',est);
 addEventListener('resize',()=>{if(document.body.classList.contains('vmapa'))ajustar()});
 (async function(){
@@ -2812,6 +2814,9 @@ addEventListener('resize',()=>{if(document.body.classList.contains('vmapa'))ajus
   const ses=store.get('fsbc_ses',null);
   let unl=0;try{unl=+sessionStorage.getItem('fsbc_unlock')||0;sessionStorage.removeItem('fsbc_unlock')}catch(e){}
   if(unl&&Date.now()-unl<120000&&ses&&ses.token&&ses.user){TOKEN=ses.token;USER=ses.user;aplicarUsuario();await entrar();toast('App y datos actualizados');return}
+  // Sesión continua: si la app estuvo abierta hace poco (no se apagó el equipo), entra sin pedir contraseña
+  const vivo=+store.get('fsbc_vivo',0)||0;
+  if(ses&&ses.token&&ses.user&&vivo&&Date.now()-vivo<VIVO_MS){TOKEN=ses.token;USER=ses.user;aplicarUsuario();if(USER.cambiar){abrirCambio(true);return}await entrar();return}
   if(ses&&ses.user&&ses.user.dni)$('#l-dni').value=ses.user.dni;
   mostrar('acceso',true);if(!m)mostrarDisp();
 })();
