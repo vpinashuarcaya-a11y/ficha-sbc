@@ -124,7 +124,7 @@ function casaDe(w){const m=PA.minaDe(w);return m==='ACCHILLA'?'Acchilla':m==='ES
 function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN';for(const g of['A','B','C']){const t=PA.turnoDe(g,d);if(t&&t.k===k)return[g,k==='TD'?'D':'N']}return['A','D']}
 function cargarGuardia(){
  ALL={};INFO={};const W2={},L2={},prog=[];
- (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.lp;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
+ (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
   if(PA.guardiaDe(w)!==S.g||casaDe(w)!==S.casa)return;
   W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
   if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
