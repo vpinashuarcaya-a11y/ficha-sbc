@@ -111,7 +111,7 @@ const nval=()=>pend().filter(l=>S.bs[l]&&S.bs[l].ok).length;
 
 /* ===== MODO REAL (dentro de la app Alerta SBC) ===== */
 const PA=(()=>{try{const P=window.parent;return P&&P!==window&&P.eval('typeof DATA!=="undefined"&&!!DATA&&!!DATA.W')?P:null}catch(e){return null}})();
-const REAL=!!PA;let ALL={},INFO={},SAVE_T=null,SYNC='';
+const REAL=!!PA;const ROL=REAL?PA.eval('USER&&USER.rol'):null;let ALL={},INFO={},SAVE_T=null,SYNC='';
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const hoyStr=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 const titC=t=>String(t||'').toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
@@ -143,12 +143,19 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
  let srv=null;try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
  if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}pintaSync();render()}
-function ctxReal(){const d=new Date();$('#ctx').innerHTML=`<span>📅 ${DIAS[d.getDay()]} ${S.fecha}</span>
- <select id="cx-g" class="cx">${['A','B','C'].map(g=>`<option value="${g}" ${g===S.g?'selected':''}>Guardia ${g}</option>`).join('')}</select>
+const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
+function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
+function turnoDefault(){const now=new Date(),h=now.getHours();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());let t;
+ if(ROL==='bienestar'){if(h<15){d.setDate(d.getDate()-1);t='N'}else t='D'}else{if(h<5){d.setDate(d.getDate()-1);t='N'}else t=h<15?'D':'N'}
+ return[hoyStr(d),gdePara(d,t),t]}
+function ctxReal(){const hoy=new Date();const fs=[];for(let k=-3;k<=(ROL==='administracion'||ROL==='admin'?1:0);k++){const d=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+k);fs.push([hoyStr(d),DIAS[d.getDay()]])}
+ if(!fs.find(x=>x[0]===S.fecha)){const d=aFecha(S.fecha);fs.push([S.fecha,DIAS[d.getDay()]])}
+ $('#ctx').innerHTML=`<select id="cx-f" class="cx">${fs.map(([f,dn])=>`<option value="${f}" ${f===S.fecha?'selected':''}>📅 ${dn} ${f}</option>`).join('')}</select>
  <select id="cx-t" class="cx"><option value="D" ${S.turno==='D'?'selected':''}>☀ Turno día</option><option value="N" ${S.turno==='N'?'selected':''}>🌙 Turno noche</option></select>
+ <select id="cx-g" class="cx">${['A','B','C'].map(g=>`<option value="${g}" ${g===S.g?'selected':''}>Guardia ${g}</option>`).join('')}</select>
  <select id="cx-c" class="cx">${['Julcani','Acchilla'].map(c=>`<option value="${c}" ${c===S.casa?'selected':''}>Casa ${c}${c==='Julcani'?' (Estela)':''}</option>`).join('')}</select><span id="sync" style="opacity:.85">${SYNC}</span>`;
- const ch=()=>{S.g=$('#cx-g').value;S.turno=$('#cx-t').value;S.casa=$('#cx-c').value;cargarGuardia();SYNC='';ctxReal();render();restaurar()};
- ['#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch);if(window._salirBtn)$('#ctx').appendChild(window._salirBtn)}
+ const ch=e=>{S.fecha=$('#cx-f').value;S.turno=$('#cx-t').value;S.casa=$('#cx-c').value;S.g=(e&&(e.target.id==='cx-f'||e.target.id==='cx-t'))?gdePara(aFecha(S.fecha),S.turno):$('#cx-g').value;cargarGuardia();SYNC='';ctxReal();render();restaurar()};
+ ['#cx-f','#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch);if(window._salirBtn)$('#ctx').appendChild(window._salirBtn)}
 function chrome(){
  $('#tabs').innerHTML=T.map(([k,i,n,d])=>`<button class="${S.tab===k?'on':''}" data-t="${k}"><span style="font-size:18px">${i}</span><span>${n}<small>${d}</small></span></button>`).join('');
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
@@ -239,11 +246,11 @@ function vAdmReal(){
  if(ADM.lista===null)admCargar()}
 /* ---------- BIENESTAR ---------- */
 function vBS(){
- if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">⏳</div><h2>Todavía no llega el reporte de la casa de lámparas</h2><p>Para la prueba: entra a <b>Lamparero</b>, cierra el ingreso y envía el reporte.</p></div>`;return}
+ if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">⏳</div><h2>Todavía no llega el reporte de la casa de lámparas</h2>${REAL?'<p>El lamparero aún no envía el reporte de este turno. Revisa la fecha, el turno y la casa arriba.</p><button class="btn gh" id="bs-rf">🔄 Actualizar</button>':'<p>Para la prueba: entra a <b>Lamparero</b>, cierra el ingreso y envía el reporte.</p>'}</div>`;if($('#bs-rf'))$('#bs-rf').onclick=()=>restaurar();return}
  const P=pend().sort((a,b)=>((S.mot[a]==='F'?0:1)-(S.mot[b]==='F'?0:1))||a-b),v=nval();
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Validar ausentismo</h2><p>La lista llega sola desde la casa de lámparas. Confirma o corrige el motivo, cómo lo verificaste y la evidencia. Lo demás ya está puesto.</p></div><div class="r"><button class="btn gh sm" data-go="REP">📊 Ver reporte</button></div></div>
  <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Validados ${v} de ${P.length}</span><span class="mu">${Math.round(v*100/P.length)}%</span></div><div class="prog"><div style="width:${v*100/P.length}%"></div></div></div>
- ${P.map(l=>{const b=S.bs[l]||{},m=bsMot(l),ok=b.ok;return `<div class="it ${ok?'v':''}"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">Guardia ${S.g} · ${S.turno==='N'?'Noche':'Día'} · ${S.casa} · ${esc(LAB[l]||'')} · 📞 ${CEL[l]||'—'}</div></div>
+ ${P.map(l=>{const b=S.bs[l]||{},m=bsMot(l),ok=b.ok;return `<div class="it ${ok?'v':''}"><div class="ih"><span class="av">${ini(W[l])}</span><div><div class="nm">${l} · ${esc(W[l])}</div><div class="sub">Guardia ${S.g} · ${S.turno==='N'?'Noche':'Día'} · ${S.casa} · ${esc(LAB[l]||'')} ${CEL[l]?' · 📞 '+CEL[l]:''}</div></div>
  <div class="st"><span class="pill p-g">Lamparero: ${LMN[S.mot[l]]}</span>${corr(l)?'<span class="pill p-y">✎ Corregido por Bienestar</span>':''}${ok?'<span class="pill p-ok">✔ Validado</span>':''}</div></div>
  ${ok?`<div class="sm" style="margin-top:10px"><b>${esc(m)}</b>${b.aut?' · autorizado por <b>'+esc(b.aut)+'</b>':''} · ${esc(b.seg||'')} · ${esc(b.ev||'')} <button class="btn gh sm" data-ed="${l}" style="margin-left:8px">Editar</button></div>`:`
  <div class="two"><div><div class="lbl">Motivo verificado</div><select class="sel" data-f="mot|${l}">${BSM.map(([x])=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -252,7 +259,7 @@ function vBS(){
  <div class="lbl">Evidencia</div><div class="chips">${EVI.map(x=>`<button class="ch ${x===(b.ev||'Sin evidencia')?'on':''}" data-c="ev|${l}|${x}">${x}</button>`).join('')}</div>
  <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" data-ok="${l}">✔ Validar</button><span class="sm" id="er${l}" style="color:var(--r)"></span></div>`}</div>`}).join('')}`;
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render()});
- const set=(l,k,v)=>{S.bs[l]=S.bs[l]||{};S.bs[l][k]=v};
+ const set=(l,k,v)=>{S.bs[l]=S.bs[l]||{};S.bs[l][k]=v;if(k!=='_')guardar()};
  document.querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{const[k,l]=e.dataset.f.split('|');set(+l,k,e.value);if(k==='mot'&&!NEED_AUT.includes(e.value))delete S.bs[+l].aut;render()});
  document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const[k,l,v]=e.dataset.c.split('|');set(+l,k,v);render()});
  document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=()=>{S.bs[+e.dataset.ed].ok=false;render()});
@@ -274,12 +281,13 @@ function repHTML(){
 function vRep(){
  if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">📊</div><h2>El reporte aparece cuando el lamparero envía</h2><p>Para la prueba: entra a <b>Lamparero</b> y envía el reporte.</p></div>`;return}
  $('#app').innerHTML=`<div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="mu sm" style="flex:1;min-width:220px">Este reporte se arma solo. Bienestar Social lo puede descargar y enviar.</span><button class="btn" id="dl">⬇ Descargar reporte</button></div>`+repHTML();
- $('#dl').onclick=async()=>{const css=document.querySelector('style').outerHTML;const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reporte de ausentismo 18-12-2026</title>${css}<style>@media print{.noprint{display:none}}</style></head><body><div class="top" style="padding-bottom:14px"><div class="h"><div class="logo">SBC</div><div><h1>Reporte de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">COPSEM · U.M. Julcani · Viernes 18/12/2026</div></div></div></div><main>${repHTML()}<p class="mu sm">Generado por Alerta SBC · Control y Validación de Ausentismo.</p><button class="btn noprint" onclick="print()">🖨 Imprimir / guardar PDF</button></main></body></html>`;
-  const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_18-12-2026.html';
+ $('#dl').onclick=async()=>{const css=document.querySelector('style').outerHTML;const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reporte de ausentismo ${(S.fecha||'').replace(/\//g,'-')}</title>${css}<style>@media print{.noprint{display:none}}</style></head><body><div class="top" style="padding-bottom:14px"><div class="h"><div class="logo">SBC</div><div><h1>Reporte de <span>Ausentismo</span></h1><div style="font-size:12.5px;opacity:.8">COPSEM · U.M. Julcani · ${esc(S.fecha||'')} · Guardia ${esc(S.g||'')} · ${S.turno==='N'?'Noche':'Día'} · Casa ${esc(S.casa||'')}</div></div></div></div><main>${repHTML()}<p class="mu sm">Generado por Alerta SBC · Control y Validación de Ausentismo.</p><button class="btn noprint" onclick="print()">🖨 Imprimir / guardar PDF</button></main></body></html>`;
+  const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_'+(S.fecha||'18/12/2026').replace(/\//g,'-')+'_G'+(S.g||'B')+(S.turno||'')+'_'+(S.casa||'')+'.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
-if(REAL&&PA.eval('USER&&USER.rol')==='lampara'){T.splice(1);document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};setTimeout(()=>{const c=$('#ctx');if(c)c.appendChild(b)},0);window._salirBtn=b}
-if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.fecha=hoyStr(new Date());S.casa='Julcani';[S.g,S.turno]=guardiaTurno();cargarGuardia();ctxReal();render();restaurar()}else render();
+const TABS={lampara:['LAMP'],bienestar:['BS','REP'],administracion:['ADM','REP']};
+if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...T.filter(x=>al.includes(x[0])));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
+if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa='Julcani';[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();restaurar()}else render();
 </script>
 </body>
 </html>

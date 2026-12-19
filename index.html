@@ -2356,7 +2356,7 @@ $('#f-cambio').addEventListener('submit',async e=>{
 const pila=n=>{const t=(n||'').split(' ');return tit(t[2]||t[0]||'')};
 const trato=c=>{const u=norm(c);return /INGENIER/.test(u)?'Ing. ':/PSICOLOG/.test(u)?'Ps. ':''};
 function aplicarUsuario(){
-  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('es-lamp',!!(USER&&USER.rol==='lampara'));document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!$('#v-aus').classList.contains('on'))ir('aus');
+  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('es-lamp',ESCVA());document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!$('#v-aus').classList.contains('on'))ir('aus');
   const bv=$('#banda-vista');if(bv)bv.hidden=!VISTA_SEG;
   $('#yo-ini').textContent=USER?ini(USER.nombre):'··';$('#yo-ini2').textContent=$('#yo-ini').textContent;$('#yo-n2').textContent=USER?pila(USER.nombre):'Mi cuenta';
   $('#saludo').textContent=USER?`Hola, ${trato(USER.cargo)}${pila(USER.nombre)}`:'¿A quién buscar hoy?';
@@ -2377,7 +2377,7 @@ async function descargar(mostrarCarga,silencioso){
 function usarDatos(){
   DATA=JSON.parse(JSON.stringify(DATA_RAW));
   if(USER&&USER.rol==='gerencia'){est();ir('aus');auBienvenida();return}
-  if(USER&&USER.rol==='lampara'){ir('cva');return}
+  if(ESCVA()){ir('cva');return}
   indexar();calcNuevosRojos();pintarZonas();pintarInicio();pintarNuevosRojos();actualizarBadge();est();
   if(ADMIN&&!VIS_SRV)setTimeout(()=>{try{cargarVisitas()}catch(e){}},1500);
   if(fichaD&&W[fichaD]&&$('#v-ficha').classList.contains('on'))abrirFicha(fichaD);else if(ANCHO())fichaVacia();
@@ -2425,7 +2425,7 @@ async function pintarAdmin(){
   c.innerHTML='<div class="vacio">Cargando…</div>';
   if(admTab==='u'){
     const r=await api({a:'usuarios'});if(!r.ok){c.innerHTML=`<div class="vacio">${esc(r.error)}</div>`;return}
-    c.innerHTML=`<div class="lista">${r.usuarios.map(u=>`<div class="usr"><div><div class="nm">${esc(tit(u.nombre))}<span class="rol ${u.rol==='admin'?'adm':''}">${u.rol==='admin'?'Admin':u.rol==='gerencia'?'Gerencia · solo ausentismo':u.rol==='lampara'?'Lamparero · solo control de lámparas':'Seguridad'}</span>${u.activo?'':'<span class="rol off">Inactivo</span>'}</div><div class="sub">${esc(tit(u.cargo))} · DNI ${u.dni}<br>${u.ultimo?'Último ingreso: '+esc(u.ultimo):'Aún no ingresa'}${u.cambiar?' · contraseña temporal':''}</div></div>
+    c.innerHTML=`<div class="lista">${r.usuarios.map(u=>`<div class="usr"><div><div class="nm">${esc(tit(u.nombre))}<span class="rol ${u.rol==='admin'?'adm':''}">${u.rol==='admin'?'Admin':u.rol==='gerencia'?'Gerencia · solo ausentismo':u.rol==='lampara'?'Lamparero · solo control de lámparas':u.rol==='bienestar'?'Bienestar Social · validación de ausentismo':u.rol==='administracion'?'Administración · programación de personal':'Seguridad'}</span>${u.activo?'':'<span class="rol off">Inactivo</span>'}</div><div class="sub">${esc(tit(u.cargo))} · DNI ${u.dni}<br>${u.ultimo?'Último ingreso: '+esc(u.ultimo):'Aún no ingresa'}${u.cambiar?' · contraseña temporal':''}</div></div>
       <div class="acc">${u.rol==='admin'?'':`<button class="mini b" onclick="claveFija('${u.dni}','${esc(tit(u.nombre))}')">Contraseña fija</button><button class="mini b" onclick="resetear('${u.dni}','${esc(tit(u.nombre))}')">Nueva clave</button><button class="mini ${u.activo?'r':'v'}" onclick="activar('${u.dni}',${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`}</div></div>`).join('')}</div>
       <button class="mas" onclick="nuevoUsuario()">+ Agregar usuario</button>`;
   } else if(admTab==='b'){
@@ -2470,6 +2470,7 @@ async function subirDatos(){const fs=[...$('#up-f').files];if(!fs.length){toast(
 
 
 /* ---------- módulo ausentismo (v56) ---------- */
+const ROLES_CVA=['lampara','bienestar','administracion'];const ESCVA=()=>!!(USER&&ROLES_CVA.includes(USER.rol));
 const ESGER=()=>!!(USER&&(USER.rol==='gerencia'||(USER.rol==='admin'&&VISTA_SEG)));
 const AU_ACT=['Producción','Preparación','Avance','Desarrollo','Servicios mina','Servicios auxiliares','Supervisión'];
 const AU_MOT={F:['Falta sin aviso','#DC3545'],EMO:['Examen médico ocupacional (EMO)','#2F6FDE'],PCG:['Permiso con goce (PCG)','#7B61FF'],SUB:['Subsidio','#5B667A'],DM:['Descanso médico','#2F6FDE'],LS:['Licencia sindical','#5B667A'],CAP:['En capacitación (ISEM)','#0E9F8E'],VAC:['Vacaciones','#5B667A'],PSG:['Permiso sin goce (PSG)','#8A5A00'],HOSP:['Hospitalizado','#7B61FF'],AMED:['Atención médica','#2F6FDE'],LPAT:['Licencia por paternidad','#0E9F8E'],PAUT:['Permiso autorizado por jefatura','#7B61FF'],LCOM:['Licencia comunal','#5B667A'],PFAM:['Permiso por salud de un familiar','#B65CC8'],REN:['Renuncia','#3A3F4B']};
