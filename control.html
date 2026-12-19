@@ -185,13 +185,56 @@ function vLamp(){
  if($('#auto'))$('#auto').onclick=()=>{const ej={108:'DM',233:'VAC',749:'F',851:'F',876:'F',941:'SUB',1158:'F',1555:'F'};P.forEach(l=>S.mot[l]=ej[l]||'F');vLamp()};
  $('#env').onclick=()=>{if(P.some(l=>!S.mot[l]))return;S.enviado=true;S.hora=REAL?new Date().toTimeString().slice(0,5):'07:32';guardar();render()}}
 /* ---------- ADMINISTRACIÓN ---------- */
-function vAdm(){
+function vAdm(){if(REAL)return vAdmReal();
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Programar personal</h2><p>Registra con anticipación a quienes no irán a su labor. En la hoja del lamparero salen en azul y no cuentan como falta.</p></div></div>
  <div class="two"><div><div class="lbl">Motivo</div><select class="sel" id="pm">${PROGM.map(m=>`<option>${m}</option>`).join('')}</select></div><div><div class="lbl">Fecha y turno</div><select class="sel"><option>18/12/2026 · Día</option><option>18/12/2026 · Noche</option><option>19/12/2026 · Día</option></select></div></div>
  <div class="lbl">N° de lámpara</div><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pl" class="inp" inputmode="numeric" placeholder="Ej.: 1044" style="width:180px"><button class="btn" id="pa">Agregar</button></div><div class="who" id="pmsg"></div></div>
  <div class="card"><div class="ttl"><div><h2>Programados · 18/12 · día</h2><p>${S.prog.length} trabajadores</p></div></div><table><tr><th>Lámpara</th><th>Trabajador</th><th>Motivo</th><th>Registrado por</th></tr>${S.prog.map(p=>`<tr><td><b>${p.l}</b></td><td>${esc(W[p.l]||'')}</td><td><span class="pill p-b">${esc(p.m)}</span></td><td class="mu">${esc(p.a)}</td></tr>`).join('')}</table></div>`;
  const pl=$('#pl');pl.oninput=()=>{const n=+pl.value;$('#pmsg').innerHTML=W[n]?`<div class="c" style="background:#EEF3FB;color:var(--az)"><span class="av">${ini(W[n])}</span>${n} · ${esc(W[n])}</div>`:''};
  $('#pa').onclick=()=>{const l=+pl.value;if(!W[l]){$('#pmsg').innerHTML='<div class="c p-r">Esa lámpara no es de esta guardia</div>';return}if(isProg(l)){$('#pmsg').innerHTML='<div class="c p-g">Ya estaba programado</div>';return}S.prog.push({l,m:$('#pm').value,a:'Administración'});S.ok.delete(l);delete S.mot[l];render()}}
+/* ---------- ADMINISTRACIÓN (modo real) ---------- */
+function turnosProx(){const out=[],d0=new Date(),h=d0.getHours();
+ for(let k=0;k<2;k++){const d=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);for(const t of['D','N']){if(k===0&&t==='D'&&h>=15)continue;
+  let g='';for(const x of['A','B','C']){const r=PA.turnoDe(x,d);if(r&&r.k===(t==='D'?'TD':'TN'))g=x}
+  out.push({fecha:hoyStr(d),dia:DIAS[d.getDay()],turno:t,g})}}return out}
+const kTurno=o=>o.fecha+'|'+o.g+'|'+o.turno;
+let ADM={sel:null,lista:null};
+async function admCargar(){const fs=[...new Set(turnosProx().map(o=>o.fecha))];const L=[];
+ for(const f of fs){try{const r=await PA.api({a:'cvaLista',fecha:f},30000);if(r&&r.ok)(r.lista||[]).forEach(x=>x.datos&&L.push(x.datos))}catch(e){}}
+ ADM.lista=L;if(S.tab==='ADM')vAdm()}
+function admRegs(){const L=(ADM.lista||[]).slice(),cur=reg();const i=L.findIndex(r=>[r.fecha,r.guardia,r.turno,r.casa].join('|')===clave());if(i>=0)L[i]=cur;else L.push(cur);return L}
+async function admGuardar(o,casa,fn){
+ const key=[o.fecha,o.g,o.turno,casa].join('|');
+ if(key===clave()){fn(S);guardar();return}
+ let r=null;try{const x=await PA.api({a:'cvaLista',fecha:o.fecha},30000);if(x&&x.ok)r=(x.lista||[]).map(y=>y.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===key).pop()||null}catch(e){}
+ r=r||{fecha:o.fecha,guardia:o.g,turno:o.turno,casa,estado:'borrador',ok:[],mot:{},extra:[],prog:[],bs:{}};r.prog=r.prog||[];
+ const T={prog:r.prog,ok:new Set(r.ok||[]),mot:r.mot||{}};fn(T);r.prog=T.prog;r.ok=[...T.ok];r.mot=T.mot;r.act=new Date().toISOString();
+ const y=await PA.api({a:'cvaGuardar',reg:r},30000);if(!y||!y.ok)throw new Error((y&&y.error)||'No se pudo guardar');
+ const L=ADM.lista||[];const i=L.findIndex(d=>[d.fecha,d.guardia,d.turno,d.casa].join('|')===key);if(i>=0)L[i]=r;else L.push(r);ADM.lista=L}
+function vAdmReal(){
+ const TP=turnosProx();if(!ADM.sel||!TP.find(o=>kTurno(o)===ADM.sel))ADM.sel=kTurno(TP.find(o=>o.fecha===S.fecha&&o.turno===S.turno)||TP[0]);
+ const o=TP.find(x=>kTurno(x)===ADM.sel);
+ const regs=admRegs();const filas=[];regs.forEach(r=>(r.prog||[]).filter(p=>p.a!=='Distribución').forEach(p=>filas.push({r,p})));
+ filas.sort((a,b)=>(a.r.fecha.split('/').reverse().join('')+a.r.turno).localeCompare(b.r.fecha.split('/').reverse().join('')+b.r.turno)||a.p.l-b.p.l);
+ const nom=l=>ALL[l]?titC(ALL[l].n):'';
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Programar personal</h2><p>Registra con anticipación a quienes no irán a su labor (ISEM, citaciones, manifestaciones…). En la hoja del lamparero salen en azul con su motivo y no cuentan como falta.</p></div></div>
+ <div class="two"><div><div class="lbl">Motivo</div><select class="sel" id="pm">${PROGM.map(m=>`<option>${m}</option>`).join('')}</select></div>
+ <div><div class="lbl">Fecha y turno</div><select class="sel" id="pt">${TP.map(x=>`<option value="${kTurno(x)}" ${kTurno(x)===ADM.sel?'selected':''}>${x.dia} ${x.fecha} · ${x.turno==='N'?'🌙 Noche':'☀ Día'} · Guardia ${x.g||'?'}</option>`).join('')}</select></div></div>
+ <div class="lbl">N° de lámpara</div><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pl" class="inp" inputmode="numeric" placeholder="Ej.: 1044" style="width:180px"><button class="btn" id="pa">Agregar</button></div><div class="who" id="pmsg"></div></div>
+ <div class="card"><div class="ttl"><div><h2>Personal programado</h2><p>${ADM.lista===null?'Cargando…':filas.length+' trabajador'+(filas.length===1?'':'es')+' en los próximos turnos'}</p></div></div>
+ ${filas.length?`<table><tr><th>Turno</th><th>Lámpara</th><th>Trabajador</th><th>Motivo</th><th></th></tr>${filas.map(({r,p})=>`<tr><td class="sm">${esc(r.fecha.slice(0,5))} · ${r.turno==='N'?'Noche':'Día'} · G${esc(r.guardia)}</td><td><b>${p.l}</b></td><td>${esc(nom(p.l))}</td><td><span class="pill p-b">${esc(p.m)}</span></td><td><button class="btn gh sm" data-q="${esc([r.fecha,r.guardia,r.turno,r.casa].join('|'))}|${p.l}">Quitar</button></td></tr>`).join('')}</table>`:'<p class="mu sm">Aún no hay personal programado.</p>'}</div>`;
+ $('#pt').onchange=()=>{ADM.sel=$('#pt').value};
+ const pl=$('#pl');pl.oninput=()=>{const n=+pl.value,w=ALL[n],x=TP.find(y=>kTurno(y)===$('#pt').value);if(!pl.value){$('#pmsg').innerHTML='';return}
+  $('#pmsg').innerHTML=w?`<div class="c" style="background:#EEF3FB;color:var(--az)"><span class="av">${ini(titC(w.n))}</span>${n} · ${esc(titC(w.n))} · Guardia ${esc(PA.guardiaDe(w)||'?')}${x&&PA.guardiaDe(w)&&PA.guardiaDe(w)!==x.g?' — <b>ojo: no es de la guardia '+x.g+'</b>':''}</div>`:'<div class="c p-r">Esa lámpara no está en la base</div>'};
+ pl.onkeydown=e=>{if(e.key==='Enter')$('#pa').click()};
+ $('#pa').onclick=async()=>{const l=+pl.value,w=ALL[l];if(!w){$('#pmsg').innerHTML='<div class="c p-r">Esa lámpara no está en la base</div>';return}
+  const x=TP.find(y=>kTurno(y)===$('#pt').value),m=$('#pm').value,casa=casaDe(w)||S.casa;$('#pa').disabled=true;
+  try{await admGuardar(x,casa,T=>{T.prog=T.prog.filter(p=>p.l!==l);T.prog.push({l,m,a:'Administración'});T.ok.delete(l);delete T.mot[l]});ADM.sel=$('#pt').value;
+   MSG='';vAdm();$('#pmsg').innerHTML=`<div class="c p-ok">✓ ${l} · ${esc(titC(w.n))} programado: ${esc(m)} (${x.fecha.slice(0,5)} ${x.turno==='N'?'noche':'día'})</div>`;chrome()}
+  catch(e){$('#pmsg').innerHTML='<div class="c p-r">No se pudo guardar. Revisa la señal e intenta de nuevo.</div>';$('#pa').disabled=false}};
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const q=b.dataset.q.split('|'),l=+q[4];if(!confirm('¿Quitar la lámpara '+l+' de la programación?'))return;b.disabled=true;
+  try{await admGuardar({fecha:q[0],g:q[1],turno:q[2]},q[3],T=>{T.prog=T.prog.filter(p=>!(p.l===l&&p.a!=='Distribución'))});vAdm();chrome()}catch(e){b.disabled=false;alert('No se pudo quitar. Intenta de nuevo.')}});
+ if(ADM.lista===null)admCargar()}
 /* ---------- BIENESTAR ---------- */
 function vBS(){
  if(!S.enviado){$('#app').innerHTML=`<div class="card empty"><div style="font-size:40px">⏳</div><h2>Todavía no llega el reporte de la casa de lámparas</h2><p>Para la prueba: entra a <b>Lamparero</b>, cierra el ingreso y envía el reporte.</p></div>`;return}
