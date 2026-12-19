@@ -103,6 +103,7 @@
 .au-wel .wm{font-size:26px;font-weight:800;margin-top:10px}.au-wel .wm span{color:#F2B632}
 .au-wel button{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:999px;padding:12px 28px;background:#F2B632;color:#14284B;cursor:pointer}
 body.es-ger .barra,body.es-ger #btn-buscar-top{display:none!important}
+body.es-lamp .barra,body.es-lamp #btn-buscar-top,body.es-lamp #cva-aviso{display:none!important}body.es-lamp .vista:not(#v-cva){display:none!important}body.wide.es-lamp #app{grid-template-columns:1fr!important}body.wide.es-lamp #v-cva.on{grid-column:1 / -1;border-right:0}body.es-lamp #cva-fr{height:100vh!important}
 body.es-ger .vista:not(#v-aus){display:none!important}
 .barra button[data-v="aut"]{display:none!important}
 body:not(.ver-aus) .solo-aus{display:none!important}
@@ -779,7 +780,7 @@ body.wide.vcum #v-ficha{display:none}body.wide #v-cum.on{grid-column:2 / 4}body.
 
 <!-- ================= FICHA ================= -->
 <section class="vista" id="v-aus"><div id="aus-root"></div></section>
-<section class="vista" id="v-cva"><div style="padding:8px 12px 0;font-size:13px;color:var(--mu)">🧪 <b>Control y Validación de Ausentismo</b> · piloto con datos reales, solo lo ves tú (administrador). Lo que se marca se guarda en el servidor.</div><iframe id="cva-fr" title="Control y Validación de Ausentismo" style="width:100%;height:calc(100vh - 110px);min-height:600px;border:0;display:block"></iframe></section>
+<section class="vista" id="v-cva"><div id="cva-aviso" style="padding:8px 12px 0;font-size:13px;color:var(--mu)">🧪 <b>Control y Validación de Ausentismo</b> · piloto con datos reales, solo lo ves tú (administrador). Lo que se marca se guarda en el servidor.</div><iframe id="cva-fr" title="Control y Validación de Ausentismo" style="width:100%;height:calc(100vh - 110px);min-height:600px;border:0;display:block"></iframe></section>
 <section class="vista" id="v-ficha"></section>
 
 <div id="banda-vista" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:var(--ambar);color:#2b1d00;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:0 0 12px 12px;box-shadow:var(--sombra);display:flex;gap:10px;align-items:center"><span id="bv-t">Vista del Ing. Arias</span><button onclick="cambiarVista()" style="background:#2b1d00;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700">Volver a Admin</button></div>
@@ -2355,7 +2356,7 @@ $('#f-cambio').addEventListener('submit',async e=>{
 const pila=n=>{const t=(n||'').split(' ');return tit(t[2]||t[0]||'')};
 const trato=c=>{const u=norm(c);return /INGENIER/.test(u)?'Ing. ':/PSICOLOG/.test(u)?'Ps. ':''};
 function aplicarUsuario(){
-  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!$('#v-aus').classList.contains('on'))ir('aus');
+  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('es-lamp',!!(USER&&USER.rol==='lampara'));document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!$('#v-aus').classList.contains('on'))ir('aus');
   const bv=$('#banda-vista');if(bv)bv.hidden=!VISTA_SEG;
   $('#yo-ini').textContent=USER?ini(USER.nombre):'··';$('#yo-ini2').textContent=$('#yo-ini').textContent;$('#yo-n2').textContent=USER?pila(USER.nombre):'Mi cuenta';
   $('#saludo').textContent=USER?`Hola, ${trato(USER.cargo)}${pila(USER.nombre)}`:'¿A quién buscar hoy?';
@@ -2376,6 +2377,7 @@ async function descargar(mostrarCarga,silencioso){
 function usarDatos(){
   DATA=JSON.parse(JSON.stringify(DATA_RAW));
   if(USER&&USER.rol==='gerencia'){est();ir('aus');auBienvenida();return}
+  if(USER&&USER.rol==='lampara'){ir('cva');return}
   indexar();calcNuevosRojos();pintarZonas();pintarInicio();pintarNuevosRojos();actualizarBadge();est();
   if(ADMIN&&!VIS_SRV)setTimeout(()=>{try{cargarVisitas()}catch(e){}},1500);
   if(fichaD&&W[fichaD]&&$('#v-ficha').classList.contains('on'))abrirFicha(fichaD);else if(ANCHO())fichaVacia();
@@ -2423,7 +2425,7 @@ async function pintarAdmin(){
   c.innerHTML='<div class="vacio">Cargando…</div>';
   if(admTab==='u'){
     const r=await api({a:'usuarios'});if(!r.ok){c.innerHTML=`<div class="vacio">${esc(r.error)}</div>`;return}
-    c.innerHTML=`<div class="lista">${r.usuarios.map(u=>`<div class="usr"><div><div class="nm">${esc(tit(u.nombre))}<span class="rol ${u.rol==='admin'?'adm':''}">${u.rol==='admin'?'Admin':u.rol==='gerencia'?'Gerencia · solo ausentismo':'Seguridad'}</span>${u.activo?'':'<span class="rol off">Inactivo</span>'}</div><div class="sub">${esc(tit(u.cargo))} · DNI ${u.dni}<br>${u.ultimo?'Último ingreso: '+esc(u.ultimo):'Aún no ingresa'}${u.cambiar?' · contraseña temporal':''}</div></div>
+    c.innerHTML=`<div class="lista">${r.usuarios.map(u=>`<div class="usr"><div><div class="nm">${esc(tit(u.nombre))}<span class="rol ${u.rol==='admin'?'adm':''}">${u.rol==='admin'?'Admin':u.rol==='gerencia'?'Gerencia · solo ausentismo':u.rol==='lampara'?'Lamparero · solo control de lámparas':'Seguridad'}</span>${u.activo?'':'<span class="rol off">Inactivo</span>'}</div><div class="sub">${esc(tit(u.cargo))} · DNI ${u.dni}<br>${u.ultimo?'Último ingreso: '+esc(u.ultimo):'Aún no ingresa'}${u.cambiar?' · contraseña temporal':''}</div></div>
       <div class="acc">${u.rol==='admin'?'':`<button class="mini b" onclick="claveFija('${u.dni}','${esc(tit(u.nombre))}')">Contraseña fija</button><button class="mini b" onclick="resetear('${u.dni}','${esc(tit(u.nombre))}')">Nueva clave</button><button class="mini ${u.activo?'r':'v'}" onclick="activar('${u.dni}',${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`}</div></div>`).join('')}</div>
       <button class="mas" onclick="nuevoUsuario()">+ Agregar usuario</button>`;
   } else if(admTab==='b'){

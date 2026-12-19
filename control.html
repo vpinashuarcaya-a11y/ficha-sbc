@@ -143,7 +143,7 @@ function ctxReal(){const d=new Date();$('#ctx').innerHTML=`<span>📅 ${DIAS[d.g
  <select id="cx-t" class="cx"><option value="D" ${S.turno==='D'?'selected':''}>☀ Turno día</option><option value="N" ${S.turno==='N'?'selected':''}>🌙 Turno noche</option></select>
  <select id="cx-c" class="cx">${['Julcani','Acchilla'].map(c=>`<option value="${c}" ${c===S.casa?'selected':''}>Casa ${c}${c==='Julcani'?' (Estela)':''}</option>`).join('')}</select><span id="sync" style="opacity:.85">${SYNC}</span>`;
  const ch=()=>{S.g=$('#cx-g').value;S.turno=$('#cx-t').value;S.casa=$('#cx-c').value;cargarGuardia();SYNC='';ctxReal();render();restaurar()};
- ['#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch)}
+ ['#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch);if(window._salirBtn)$('#ctx').appendChild(window._salirBtn)}
 function chrome(){
  $('#tabs').innerHTML=T.map(([k,i,n,d])=>`<button class="${S.tab===k?'on':''}" data-t="${k}"><span style="font-size:18px">${i}</span><span>${n}<small>${d}</small></span></button>`).join('');
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
@@ -228,6 +228,7 @@ function vRep(){
   const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_18-12-2026.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
+if(REAL&&PA.eval('USER&&USER.rol')==='lampara'){T.splice(1);document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};setTimeout(()=>{const c=$('#ctx');if(c)c.appendChild(b)},0);window._salirBtn=b}
 if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.fecha=hoyStr(new Date());S.casa='Julcani';[S.g,S.turno]=guardiaTurno();cargarGuardia();ctxReal();render();restaurar()}else render();
 </script>
 </body>
