@@ -189,7 +189,7 @@ function vLampReal1(){
  $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>Paso 1 · Entrega de lámparas</h2><p>El trabajador te dice su <b>código (cardex)</b>: escríbelo y presiona <b>Enter</b>. Luego escribe el <b>N° de lámpara</b> que le entregas (si es la misma de la semana, ya sale puesta: solo presiona Enter).</p></div></div>
  ${ASK?`<div class="c p-ok" style="display:block;font-size:15px"><b>✓ ${ASK} · ${esc(W[ASK]||'')}</b> — ¿qué N° de lámpara le entregas?
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><input id="lp" class="big" inputmode="numeric" placeholder="N° lámpara" value="${esc(lp(ASK)||LASTLAMP[ASK]||'')}" style="width:200px"><button class="btn" id="lp-ok">Guardar lámpara</button><button class="btn gh sm" id="lp-no">Omitir</button>${LASTLAMP[ASK]?`<span class="mu sm">Esta semana tuvo la lámpara <b>${esc(LASTLAMP[ASK])}</b></span>`:''}</div></div>`
- :`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="in" class="big" inputmode="numeric" placeholder="Código (cardex)"><button class="btn" id="mk">Marcar ✓</button></div><div class="who" id="who">${MSG}</div>`}
+ :`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="in" class="big" inputmode="numeric" placeholder="Código (cardex)" style="width:300px;max-width:100%"><button class="btn" id="mk">Marcar ✓</button></div><div class="who" id="who">${MSG}</div>`}
  <div class="kp" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
   <div class="k"><b style="color:#17803D">${ok}</b><span>Recogieron · en operación</span></div>
   <div class="k"><b style="color:#0E7C70">${isem}</b><span>En ISEM · asisten, pero baja para la operación</span></div>
