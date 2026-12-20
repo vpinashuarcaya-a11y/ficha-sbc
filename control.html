@@ -120,7 +120,7 @@ function motivoDist(ds){const e=String(ds.et||'').toUpperCase(),l=String(ds.lb||
  if(e.includes('RESTRING'))return['Restringido','Restringido'];if(e.includes('SIND'))return['Licencia sindical','Lic. sindical'];
  if(e.includes('LICENC')){if(l.includes('SIN GOCE'))return['Licencia sin goce','Lic. s/goce'];if(l.includes('CON GOCE'))return['Licencia con goce','Lic. c/goce'];if(l.includes('PATERN'))return['Licencia por paternidad','Lic. patern.'];if(l.includes('FALLEC'))return['Licencia por fallecimiento','Lic. fallec.'];if(l.includes('FALTA'))return['Faltas (según distribución)','Faltas'];return['Licencia','Licencia']}
  if(e==='LAMP1')return['Lamparero (superficie)','Lamparero'];const t=titC(ds.et||'Fuera de operación');return[t,t.length>12?t.slice(0,11)+'.':t]}
-function casaDe(w){const m=PA.minaDe(w);return m==='ACCHILLA'?'Acchilla':m==='ESTELA'?'Julcani':''}
+function casaDe(w){const l=String(w.lu||'').toUpperCase();if(l.includes('ACCHILLA'))return'Acchilla';if(l.includes('JULCANI'))return'Julcani';const m=PA.minaDe(w);return m==='ACCHILLA'?'Acchilla':m==='ESTELA'?'Julcani':''} // casa de lámparas = columna LUGAR de la distribución
 function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN';for(const g of['A','B','C']){const t=PA.turnoDe(g,d);if(t&&t.k===k)return[g,k==='TD'?'D':'N']}return['A','D']}
 function cargarGuardia(){
  ALL={};INFO={};const W2={},L2={},prog=[];
