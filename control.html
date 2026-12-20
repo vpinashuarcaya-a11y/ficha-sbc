@@ -89,15 +89,15 @@ let LAMPS=Object.keys(W).map(Number);
 const LM=[['F','No avisó','🚫'],['DM','Descanso médico','🩺'],['SUB','Subsidio','🏥'],['VAC','Vacaciones','🏖'],['PER','Permiso','📝'],['LS','Licencia sindical','🤝'],['EMO','Examen médico','🧪'],['OT','Pasó a otro turno','🔁']];
 const LMN=Object.fromEntries(LM.map(x=>[x[0],x[1]]));
 // motivos de Bienestar (validación) -> código
-const BSM=[['Injustificado','F'],['Descanso médico','DM'],['Atención / cita médica','DM'],['Permiso','PER'],['Licencia sin goce','PER'],['Vacaciones','VAC'],['Subsidio','SUB'],['Licencia sindical','LS'],['Licencia por paternidad','PER'],['Licencia comunal','PER'],['Familiar delicado de salud','PER'],['Problemas con su movilidad','F'],['Problemas familiares','F'],['Examen médico (EMO)','EMO'],['Comité de seguridad','PER'],['Renuncia','REN'],['Suspendido','F'],['Pasó a otro turno','OT']];
+const BSM=[['Injustificado','F'],['Descanso médico','DM'],['Atención / cita médica','DM'],['Permiso','PER'],['Licencia sin goce','PER'],['Vacaciones','VAC'],['Subsidio','SUB'],['Licencia sindical','LS'],['Licencia por paternidad','PER'],['Licencia comunal','PER'],['Familiar delicado de salud','PER'],['Problemas con su movilidad','F'],['Problemas familiares','F'],['Examen médico (EMO)','EMO'],['Comité de seguridad','PER'],['Renuncia','REN'],['Suspendido','SUSP'],['Pasó a otro turno','OT']];
 const BSC=Object.fromEntries(BSM);
-const DEF={F:'Injustificado',DM:'Descanso médico',SUB:'Subsidio',VAC:'Vacaciones',PER:'Permiso',LS:'Licencia sindical',EMO:'Examen médico (EMO)',OT:'Pasó a otro turno'};
+const DEF={F:'Injustificado',DM:'Descanso médico',SUB:'Subsidio',VAC:'Vacaciones',PER:'Permiso',LS:'Licencia sindical',EMO:'Examen médico (EMO)',OT:'Pasó a otro turno',SUSP:'Suspendido'};
 const NEED_AUT=['Permiso','Licencia sin goce','Licencia por paternidad','Licencia comunal','Comité de seguridad','Familiar delicado de salud'];
 const AUT=['Ing. Elvis Arias (Jefe de obra)','Jefe de guardia','Supervisor de zona','Recursos Humanos','Seguridad'];
 const SEG=['Llamada','WhatsApp','Entrevista','No contesta'];
 const EVI=['Sin evidencia','Hoja de movimiento','Certificado médico','Mensaje de WhatsApp','Fotografía'];
 const PROGM=['Capacitación ISEM','Citación de Psicología','Manifestación de seguridad','Personal solicitado','Otro'];
-const GROUP={F:['No avisaron','#C0362C'],DM:['Salud (descanso o atención médica)','#2459B3'],PER:['Permisos y licencias','#B7791F'],LS:['Licencia sindical','#7B61FF'],VAC:['Vacaciones','#8C96A8'],SUB:['Subsidio','#8C96A8'],EMO:['Examen médico','#0E9F8E'],REN:['Renuncia','#3A3F4B'],OT:['Pasó a otro turno','#8C96A8']};
+const GROUP={F:['No avisaron','#C0362C'],DM:['Salud (descanso o atención médica)','#2459B3'],PER:['Permisos y licencias','#B7791F'],LS:['Licencia sindical','#7B61FF'],VAC:['Vacaciones','#8C96A8'],SUB:['Subsidio','#8C96A8'],EMO:['Examen médico','#0E9F8E'],REN:['Renuncia','#3A3F4B'],SUSP:['Suspendido','#6B4E16'],OT:['Pasó a otro turno','#8C96A8']};
 const S={tab:'LAMP',ok:new Set(),fase:1,mot:{},enviado:false,hora:'',bs:{},prog:[{l:163,m:'Capacitación ISEM',a:'Administración'},{l:190,m:'Capacitación ISEM',a:'Administración'},{l:342,m:'Capacitación ISEM',a:'Administración'},{l:413,m:'Capacitación ISEM',a:'Administración'}]};
 const T=[['LAMP','🔦','Lamparero','Casa de lámparas'],['ADM','🗓','Administración','Programar personal'],['BS','✅','Bienestar Social','Validar ausentismo'],['REP','📊','Reporte','Tablero del día']];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
