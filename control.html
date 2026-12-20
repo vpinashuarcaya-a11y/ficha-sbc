@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .empty{text-align:center;color:var(--mu);padding:30px}
 .mu{color:var(--mu)}.sm{font-size:13px}
 @media(max-width:700px){.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 32px}.ctx{margin-left:0}}
-.cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}.lp-top{position:sticky;top:0;z-index:5;box-shadow:0 6px 18px rgba(15,42,74,.08)}.lp-row{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}.lp-in .big{font-size:30px!important;height:64px}
+.cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}.rbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid #E5E7EB;margin-top:6px}.rleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px}.rl{display:inline-flex;align-items:center;gap:6px}.rl i,.rdet i{width:14px;height:14px;border-radius:4px;display:inline-block}.rdet{border:1px solid #E5E7EB;border-radius:10px;padding:8px 12px;margin:6px 0}.rdet summary{cursor:pointer;display:flex;align-items:center;gap:8px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rchips span{background:#F6F8FB;border:1px solid #E5E7EB;border-radius:8px;padding:3px 8px;font-size:12px}.rchips em{color:#6B7280;font-style:normal}.lp-top{position:sticky;top:0;z-index:5;box-shadow:0 6px 18px rgba(15,42,74,.08)}.lp-row{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}.lp-in .big{font-size:30px!important;height:64px}
 .lp-pn{font-size:15px}.lp-pn b{font-size:30px;color:#16A34A}.lp-who{margin-top:10px;min-height:10px}
 .lp-card{display:flex;align-items:center;gap:12px;background:#EEF3FB;border:1px solid #C9D8F0;border-radius:14px;padding:10px 14px}.lp-card.ok{background:#DCFCE7;border-color:#86EFAC}.lp-card.ask{background:#FEF9C3;border-color:#FDE047}.lp-card.warn{background:#FFF6E0;border-color:#F3D98A}
 .lp-av{width:44px;height:44px;border-radius:50%;background:#0F2A4A;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}.lp-nm{font-weight:800;font-size:18px}
@@ -334,7 +334,35 @@ function vBS(){
  document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=()=>{S.bs[+e.dataset.ed].ok=false;render()});
  document.querySelectorAll('[data-ok]').forEach(e=>e.onclick=()=>{const l=+e.dataset.ok,m=bsMot(l);set(l,'mot',m);if(NEED_AUT.includes(m)&&!(S.bs[l].aut)){$('#er'+l).textContent='Indica quién autorizó el permiso.';return}set(l,'seg',S.bs[l].seg||'Llamada');set(l,'ev',S.bs[l].ev||'Sin evidencia');set(l,'ok',true);render()})}
 /* ---------- REPORTE ---------- */
-function repHTML(){
+function repHTMLReal(){
+ const lp=l=>(S.lamp&&S.lamp[l])||'';
+ const cnt={},grp={};LAMPS.forEach(l=>{const c=catOf(l);cnt[c]=(cnt[c]||0)+1;(grp[c]=grp[c]||[]).push(l)});
+ const tot=LAMPS.length,ok=cnt.ok||0,isem=cnt.isem||0,P=pend(),aus=P.filter(l=>!isProg(l)),fa=aus.filter(l=>code(l)==='F');
+ const conoc=tot-ok-isem-aus.length,esp=ok+aus.length,pcF=esp?aus.length*100/esp:0,f1=x=>(Math.round(x*10)/10).toString().replace('.',',');
+ const sem=pcF<5?['🟢 Normal','#17803D']:pcF<=10?['🟡 Atención','#7A5A00']:['🔴 Crítico','#C0362C'];
+ const v=aus.filter(l=>S.bs[l]&&S.bs[l].ok).length,C=aus.filter(corr);
+ const G={};aus.forEach(l=>{const c=code(l);(G[c]=G[c]||[]).push(l)});const ks=Object.keys(G).sort((a,b)=>(a==='F'?-1:b==='F'?1:G[b].length-G[a].length));const mx=Math.max(1,...ks.map(k=>G[k].length));
+ const bar=CATS.filter(c=>cnt[c[0]]&&c[0]!=='pend').map(c=>`<div title="${c[1]}: ${cnt[c[0]]}" style="flex:${cnt[c[0]]};background:${c[2]}"></div>`).join('')+(aus.length?`<div title="Ausentes del día: ${aus.length}" style="flex:${aus.length};background:#111827"></div>`:'');
+ const leg=CATS.filter(c=>cnt[c[0]]&&c[0]!=='pend').map(c=>`<span class="rl"><i style="background:${c[2]}"></i>${c[1]} <b>${cnt[c[0]]}</b></span>`).join('')+(aus.length?`<span class="rl"><i style="background:#111827"></i>Ausentes del día <b>${aus.length}</b></span>`:'');
+ const known=['isem','prog','dm','vac','sub','lic','res','fal','sup'].filter(k=>grp[k]&&k!=='ok');
+ return `<div class="card"><div class="ttl"><div><h2>Reporte de asistencia y ausentismo · Casa ${S.casa} · Guardia ${S.g} · ${S.turno==='N'?'Noche':'Día'}</h2><p>${S.fecha} · Lamparero envió ${S.hora||'—'} · Bienestar Social validó ${v} de ${aus.length}</p></div><div class="r"><span class="pill" style="background:#EEF1F6;color:${sem[1]};font-size:14px">${sem[0]} · ${f1(pcF)}% ausentismo del día</span></div></div>
+ <div class="kp" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+  <div class="k"><b>${tot}</b><span>Personal de la guardia en esta casa</span></div>
+  <div class="k"><b style="color:#0F2A4A">${ok+isem}</b><span>Asistencia general (llegaron a la unidad)</span></div>
+  <div class="k"><b style="color:#16A34A">${ok}</b><span>En operación (recogieron lámpara)</span></div>
+  <div class="k"><b style="color:#0891B2">${isem}</b><span>En ISEM · baja para la operación</span></div>
+  <div class="k"><b style="color:#B45309">${aus.length}</b><span>Ausentes del día · ${f1(pcF)}%</span></div>
+  <div class="k"><b style="color:#DC2626">${fa.length}</b><span>No avisaron (faltas)</span></div></div>
+ <div class="lbl" style="margin-top:14px">Cómo se compone la guardia</div><div class="rbar">${bar}</div><div class="rleg">${leg}</div></div>
+ <div class="two"><div class="card"><div class="ttl"><div><h2>Ausentes del día: ¿por qué no vinieron?</h2><p>Motivo validado por Bienestar Social (${aus.length} trabajadores)</p></div></div>${ks.length?ks.map(k=>`<div class="bar"><span><b>${GROUP[k]?GROUP[k][0]:k}</b></span><div class="t"><div style="width:${G[k].length*100/mx}%;background:${GROUP[k]?GROUP[k][1]:'#888'}"></div></div><b style="text-align:right">${G[k].length}</b></div>`).join(''):'<p class="mu">Nadie faltó.</p>'}</div>
+ <div class="card"><div class="ttl"><div><h2>Calidad del registro</h2><p>Lo que marcó el lamparero frente a lo validado</p></div></div>
+ <div class="kp"><div class="k"><b style="color:#16A34A">${v}/${aus.length}</b><span>Validados por Bienestar</span></div><div class="k"><b style="color:${C.length?'#B45309':'#16A34A'}">${C.length}</b><span>Corregidos por Bienestar</span></div><div class="k"><b>${Object.keys(S.nuevos||{}).length}</b><span>Lámparas nuevas por verificar</span></div></div>
+ ${C.length?C.map(l=>`<div class="al">✎ <b>${l} · ${esc(W[l])}</b>: lamparero puso <b>${LMN[S.mot[l]]}</b> → Bienestar validó <b>${esc(bsMot(l))}</b></div>`).join(''):'<p class="mu sm" style="margin-top:10px">Sin correcciones: lo que marcó el lamparero coincide con Bienestar.</p>'}</div></div>
+ <div class="card"><div class="ttl"><div><h2>Detalle de ausentes del día</h2><p>${aus.length} trabajadores · primero los que no avisaron</p></div></div><div style="overflow-x:auto"><table><tr><th>Código</th><th>💡</th><th>Trabajador</th><th>Labor</th><th>Lamparero</th><th>Motivo validado</th><th>Autorizó</th><th>Verificación</th><th>Estado</th></tr>
+ ${aus.sort((a,b)=>((code(a)==='F'?0:1)-(code(b)==='F'?0:1))||a-b).map(l=>{const b=S.bs[l]||{};return `<tr><td><b>${l}</b></td><td>${esc(lp(l)||'—')}</td><td>${esc(W[l])}</td><td class="mu sm">${esc(LAB[l]||'—')}</td><td class="sm">${esc(LMN[S.mot[l]]||'—')}</td><td><span class="pill ${code(l)==='F'?'p-r':'p-ok'}">${esc(bsMot(l))}</span>${corr(l)?' <span class="pill p-y">✎</span>':''}</td><td class="sm">${esc(b.aut||'—')}</td><td class="sm mu">${b.ok?esc(b.seg)+' · '+esc(b.ev):'—'}</td><td>${b.ok?'<span class="pill p-ok">✔ Validado</span>':'<span class="pill p-y">Pendiente</span>'}</td></tr>`}).join('')}</table></div></div>
+ <div class="card"><div class="ttl"><div><h2>Ya se sabía antes del turno</h2><p>${conoc+isem} trabajadores con motivo conocido (programación de Administración y distribución de personal)</p></div></div>
+ ${known.map(k=>{const c=CATM[k];return `<details class="rdet"><summary><i style="background:${c[2]}"></i><b>${c[1]}</b> · ${grp[k].length}</summary><div class="rchips">${grp[k].map(l=>`<span>${l} · ${esc(W[l])}${isProg(l)&&isProg(l).m&&k!=='isem'?' <em>('+esc(isProg(l).m)+')</em>':''}</span>`).join('')}</div></details>`}).join('')}</div>`}
+function repHTML(){if(REAL)return repHTMLReal();
  const P=pend(),tot=LAMPS.length,f=P.filter(l=>code(l)==='F'),fo=P.length,pc=x=>(Math.round(x*1000/tot)/10).toString().replace('.',',')+'%';
  const G={};P.forEach(l=>{const c=code(l);(G[c]=G[c]||[]).push(l)});const ks=Object.keys(G).sort((a,b)=>(a==='F'?-1:b==='F'?1:G[b].length-G[a].length));const mx=Math.max(1,...ks.map(k=>G[k].length));
  const C=P.filter(corr),v=nval(),sem=fo*100/tot<5?['🟢 Normal','#17803D']:fo*100/tot<=10?['🟡 Atención','#7A5A00']:['🔴 Crítico','#C0362C'];
