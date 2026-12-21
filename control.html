@@ -153,7 +153,7 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
  let srv=null;try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
- if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}pintaSync();render();cargarLampAnt()}
+ if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}pintaSync();render();cargarLampAnt()}
 const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
 function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
 function turnoDefault(){const now=new Date(),h=now.getHours();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());let t;
@@ -185,7 +185,7 @@ const CATS=[['ok','Recogió (en operación)','#16A34A','#FFFFFF','#15803D'],['is
  ['lic','Licencias y permisos','#92400E','#FFFFFF','#78350F'],['res','Restringido','#F97316','#FFFFFF','#C2410C'],['fal','Falta (según distribución)','#DC2626','#FFFFFF','#991B1B'],
  ['sup','Personal de superficie','#6B7280','#FFFFFF','#4B5563'],['pend','Aún no recoge','#FFFFFF','#111827','#CBD5E1']];
 const CATM=Object.fromEntries(CATS.map(c=>[c[0],c]));
-function catOf(l){if(S.ok.has(l))return'ok';const p=isProg(l);if(!p)return'pend';
+function catOf(l){const p=isProg(l);if(p&&p.a!=='Distribución'&&/ISEM/i.test(p.m))return'isem';if(S.ok.has(l))return'ok';if(!p)return'pend';
  if(p.a!=='Distribución')return /ISEM/i.test(p.m)?'isem':'prog';const m=String(p.m||'').toUpperCase();
  if(m.includes('MÉDICO')||m.includes('MEDICO'))return'dm';if(m.includes('VACAC'))return'vac';if(m.includes('SUBSID'))return'sub';
  if(m.includes('RESTRING'))return'res';if(m.includes('FALTA'))return'fal';if(m.includes('LIC')||m.includes('PERMISO'))return'lic';return'sup'}
