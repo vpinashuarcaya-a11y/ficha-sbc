@@ -384,7 +384,12 @@ function vRep(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
 const TABS={lampara:['LAMP'],bienestar:['BS','REP'],administracion:['ADM','REP']};
 if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...T.filter(x=>al.includes(x[0])));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
-if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa='Julcani';[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();restaurar()}else render();
+if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa='Julcani';[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();
+ (async()=>{ // si quedó un ingreso sin enviar del turno anterior, abrirlo primero
+  if(ROL==='lampara'||ROL==='admin'){try{const d0=aFecha(S.fecha),prev=S.turno==='D'?[hoyStr(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-1)),'N']:[S.fecha,'D'];
+   const r=await PA.api({a:'cvaLista',fecha:prev[0]},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).find(z=>z&&z.casa===S.casa&&z.turno===prev[1]&&z.estado!=='enviado'&&(z.ok||[]).length);
+   if(x){S.fecha=x.fecha;S.turno=x.turno;S.g=x.guardia;cargarGuardia();ctxReal();MSG=`<div class="c p-b" style="display:block"><b>Se abrió el ingreso del turno anterior (${x.fecha} · ${x.turno==='N'?'noche':'día'} · Guardia ${x.guardia})</b> porque todavía no se envió. Termínalo y envíalo; luego cambia arriba al turno de hoy.</div>`}}catch(e){}}
+  restaurar()})()}else render();
 </script>
 </body>
 </html>
