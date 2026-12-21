@@ -457,7 +457,9 @@ function vBS(){
  document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=()=>{S.bs[+e.dataset.ed].ok=false;render()});
  document.querySelectorAll('[data-ok]').forEach(e=>e.onclick=()=>{const l=+e.dataset.ok,m=bsMot(l);set(l,'mot',m);if(NEED_AUT.includes(m)&&!(S.bs[l].aut)){$('#er'+l).textContent='Indica quién autorizó el permiso.';return}set(l,'seg',S.bs[l].seg||'Llamada');set(l,'ev',S.bs[l].ev||'Sin evidencia');set(l,'ok',true);render()})}
 /* ---------- REPORTE ---------- */
-function repHTMLReal(){
+function repHTMLReal(){const h=repHTMLReal0(),o=(S.prog||[]).filter(p=>!W[p.l]&&/ISEM/i.test(p.m||''));if(!o.length)return h;
+ return h+`<div class="card"><div class="ttl"><div><h2>ISEM · personal de otra guardia</h2><p>Programados por Administración para este turno. No suman a la guardia ${S.g}: se informan aparte.</p></div></div><table class="lt" style="margin-top:8px"><tr><th>Código</th><th>Trabajador</th><th>Guardia</th><th>Programación</th></tr>${o.map(p=>`<tr><td><b>${p.l}</b></td><td>${esc(titC((ALL[p.l]&&ALL[p.l].n)||''))}</td><td>${esc(p.og||String(PA.guardiaDe(ALL[p.l]||{})||'?').trim())}</td><td>${esc(p.m)}</td></tr>`).join('')}</table></div>`}
+function repHTMLReal0(){
  const lp=l=>(S.lamp&&S.lamp[l])||'';
  const cnt={},grp={};LAMPS.forEach(l=>{const c=catOf(l);cnt[c]=(cnt[c]||0)+1;(grp[c]=grp[c]||[]).push(l)});
  const tot=LAMPS.length,ok=cnt.ok||0,isem=cnt.isem||0,P=pend(),aus=P.filter(l=>!isProg(l)),fa=aus.filter(l=>code(l)==='F');
