@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .empty{text-align:center;color:var(--mu);padding:30px}
 .mu{color:var(--mu)}.sm{font-size:13px}
 @media(max-width:700px){.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 32px}.ctx{margin-left:0}}
-.cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}.rbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid #E5E7EB;margin-top:6px}.rleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px}.rl{display:inline-flex;align-items:center;gap:6px}.rl i,.rdet i{width:14px;height:14px;border-radius:4px;display:inline-block}.rdet{border:1px solid #E5E7EB;border-radius:10px;padding:8px 12px;margin:6px 0}.rdet summary{cursor:pointer;display:flex;align-items:center;gap:8px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rchips span{background:#F6F8FB;border:1px solid #E5E7EB;border-radius:8px;padding:3px 8px;font-size:12px}.rchips em{color:#6B7280;font-style:normal}.lp-top{position:sticky;top:0;z-index:5;box-shadow:0 6px 18px rgba(15,42,74,.08)}.lp-row{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}.lp-in .big{font-size:30px!important;height:64px}
+.cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}.lt{width:100%;border-collapse:collapse}.lt th{text-align:left;font-size:12px;color:#475569;border-bottom:1px solid #E2E8F0;padding:6px}.lt td{border-bottom:1px solid #F1F5F9;padding:6px;vertical-align:top}.lt-lp{width:70px;border:1px solid #CBD5E1;border-radius:8px;padding:6px;font:inherit;font-weight:800;text-align:center}.lt-sel{border:1px solid #CBD5E1;border-radius:8px;padding:6px;font:inherit;max-width:320px}.lt-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.lt-h i{width:18px;height:18px;border-radius:5px;display:inline-block}.rbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid #E5E7EB;margin-top:6px}.rleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px}.rl{display:inline-flex;align-items:center;gap:6px}.rl i,.rdet i{width:14px;height:14px;border-radius:4px;display:inline-block}.rdet{border:1px solid #E5E7EB;border-radius:10px;padding:8px 12px;margin:6px 0}.rdet summary{cursor:pointer;display:flex;align-items:center;gap:8px}.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rchips span{background:#F6F8FB;border:1px solid #E5E7EB;border-radius:8px;padding:3px 8px;font-size:12px}.rchips em{color:#6B7280;font-style:normal}.lp-top{position:sticky;top:0;z-index:5;box-shadow:0 6px 18px rgba(15,42,74,.08)}.lp-row{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}.lp-in .big{font-size:30px!important;height:64px}
 .lp-pn{font-size:15px}.lp-pn b{font-size:30px;color:#16A34A}.lp-who{margin-top:10px;min-height:10px}
 .lp-card{display:flex;align-items:center;gap:12px;background:#EEF3FB;border:1px solid #C9D8F0;border-radius:14px;padding:10px 14px}.lp-card.ok{background:#DCFCE7;border-color:#86EFAC}.lp-card.ask{background:#FEF9C3;border-color:#FDE047}.lp-card.warn{background:#FFF6E0;border-color:#F3D98A}
 .lp-av{width:44px;height:44px;border-radius:50%;background:#0F2A4A;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}.lp-nm{font-weight:800;font-size:18px}
@@ -133,17 +133,33 @@ function motivoDist(ds){const e=String(ds.et||'').toUpperCase(),l=String(ds.lb||
  if(e==='LAMP1')return['Lamparero (superficie)','Lamparero'];const t=titC(ds.et||'Fuera de operación');return[t,t.length>12?t.slice(0,11)+'.':t]}
 function casaDe(w){const l=String(w.lu||'').toUpperCase();if(l.includes('ACCHILLA'))return'Acchilla';if(l.includes('JULCANI'))return'Julcani';const m=PA.minaDe(w);return m==='ACCHILLA'?'Acchilla':m==='ESTELA'?'Julcani':''} // casa de lámparas = columna LUGAR de la distribución
 function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN';for(const g of['A','B','C']){const t=PA.turnoDe(g,d);if(t&&t.k===k)return[g,k==='TD'?'D':'N']}return['A','D']}
-function cargarGuardia(){
- ALL={};INFO={};const W2={},L2={},prog=[];
+/* ---------- BASE de la casa de lámparas (correcciones del lamparero con historial) ---------- */
+let BASEO={excl:{},est:{},log:[]},EXCL=[];
+const OPTL=[['','✅ Debe entrar'],['Vacaciones','🏖 Vacaciones'],['Descanso médico','🩺 Descanso médico'],['Subsidio','🏥 Subsidio'],['Licencia sindical','🤝 Licencia sindical'],['Permiso','📝 Permiso'],['Capacitación ISEM','🎓 Capacitación ISEM'],['Restringido','⚠ Restringido'],['Lamparero (superficie)','🔦 Lamparero / superficie'],['X:Días libres / otra guardia','🔁 Días libres / otra guardia'],['X:Supervisor','👷 Supervisor (va aparte)'],['X:Cesado','⛔ Cesado'],['X:No existe en casa de lámparas','❌ No existe en casa de lámparas']];
+async function cargarBase(){try{const r=await PA.api({a:'cvaLista',fecha:'BASE'},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[]}catch(e){}}
+async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000)}catch(e){}}
+const esSup=w=>/SUPERVISOR|JEFE/i.test(w.c||'')||String((w.ds||{}).lb||'').toUpperCase()==='SUP';
+const estVig=e=>e&&(!e.hasta||aFecha(S.fecha)<=aFecha(e.hasta));
+function cambiarBase(l,val,nota){const w=ALL[l];const ant=BASEO.excl[l]?BASEO.excl[l].m:(estVig(BASEO.est[l])?BASEO.est[l].m:'Según distribución');
+ delete BASEO.excl[l];delete BASEO.est[l];const h=new Date().toLocaleString('es-PE');
+ if(val.startsWith('X:'))BASEO.excl[l]={m:val.slice(2),f:S.fecha,h,u:ROL||''};else if(val)BASEO.est[l]={m:val,f:S.fecha,h,u:ROL||'',hasta:nota==='hoy'?S.fecha:''};
+ BASEO.log.push({h,f:S.fecha,u:(ROL==='lampara'?'Lamparero':ROL==='admin'?'Psicología':ROL||''),l,n:w?w.n:'',de:ant,a:val?val.replace('X:',''):'Debe entrar'});
+ guardarBase();cargarGuardia(true);vLamp()}
+function cargarGuardia(keep){
+ const SV=keep?{ok:S.ok,mot:S.mot,lamp:S.lamp,nuevos:S.nuevos,fase:S.fase,enviado:S.enviado,hora:S.hora,bs:S.bs,extra:S.extra,prog:(S.prog||[]).filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero')}:null;
+ ALL={};INFO={};EXCL=[];const W2={},L2={},prog=[];
  (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
   if(!w.ds||!w.ds.gd||String(PA.guardiaDe(w)).trim()!==S.g||casaDe(w)!==S.casa)return; // solo quienes figuran en la distribución vigente
+  if(BASEO.excl[lp]||esSup(w)){EXCL.push([lp,BASEO.excl[lp]?BASEO.excl[lp].m:'Supervisor (va aparte)']);return}
   W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
-  if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
+  const e=BASEO.est[lp];if(estVig(e))prog.push({l:lp,m:e.m,c:e.m.length>12?e.m.slice(0,11)+'.':e.m,a:'Lamparero'});
+  else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
  W=W2;LAB=L2;CEL={};LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
+ if(SV){Object.assign(S,SV);S.prog=prog.filter(p=>!SV.prog.find(q=>q.l===p.l)).concat(SV.prog);(S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]){W[l]=titC(w.n);LAB[l]='Otra zona o guardia'}});Object.entries(S.nuevos||{}).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);return}
  S.prog=prog;S.lamp={};S.nuevos={};ASK=null;FILT=null;S.ok=new Set();S.mot={};S.fase=1;S.enviado=false;S.hora='';S.bs={};S.extra=[];MSG='';
 }
 const clave=()=>[S.fecha,S.g,S.turno,S.casa].join('|');
-function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,estado:estado||(S.enviado?'enviado':'borrador'),hora:S.hora,fase:S.fase,ok:[...S.ok],mot:S.mot,extra:S.extra||[],nuevos:S.nuevos||{},lamp:S.lamp||{},prog:S.prog.filter(p=>p.a!=='Distribución'),bs:S.bs,act:new Date().toISOString()}}
+function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,estado:estado||(S.enviado?'enviado':'borrador'),hora:S.hora,fase:S.fase,ok:[...S.ok],mot:S.mot,extra:S.extra||[],nuevos:S.nuevos||{},lamp:S.lamp||{},prog:S.prog.filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero'),bs:S.bs,act:new Date().toISOString()}}
 function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
  clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
 function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
@@ -165,7 +181,7 @@ function ctxReal(){const hoy=new Date();const fs=[];for(let k=-3;k<=(ROL==='admi
  <select id="cx-t" class="cx"><option value="D" ${S.turno==='D'?'selected':''}>☀ Turno día</option><option value="N" ${S.turno==='N'?'selected':''}>🌙 Turno noche</option></select>
  <select id="cx-g" class="cx">${['A','B','C'].map(g=>`<option value="${g}" ${g===S.g?'selected':''}>Guardia ${g}</option>`).join('')}</select>
  <select id="cx-c" class="cx">${['Julcani','Acchilla'].map(c=>`<option value="${c}" ${c===S.casa?'selected':''}>Casa ${c}${c==='Julcani'?' (Estela)':''}</option>`).join('')}</select><span id="sync" style="opacity:.85">${SYNC}</span>`;
- const ch=e=>{S.fecha=$('#cx-f').value;S.turno=$('#cx-t').value;S.casa=$('#cx-c').value;S.g=(e&&(e.target.id==='cx-f'||e.target.id==='cx-t'))?gdePara(aFecha(S.fecha),S.turno):$('#cx-g').value;cargarGuardia();SYNC='';ctxReal();render();restaurar()};
+ const ch=async e=>{S.fecha=$('#cx-f').value;S.turno=$('#cx-t').value;const cc=S.casa!==$('#cx-c').value;S.casa=$('#cx-c').value;S.g=(e&&(e.target.id==='cx-f'||e.target.id==='cx-t'))?gdePara(aFecha(S.fecha),S.turno):$('#cx-g').value;if(cc)await cargarBase();cargarGuardia();SYNC='';ctxReal();render();restaurar()};
  ['#cx-f','#cx-g','#cx-t','#cx-c'].forEach(x=>$(x).onchange=ch);if(window._salirBtn)$('#ctx').appendChild(window._salirBtn)}
 function chrome(){
  $('#tabs').innerHTML=T.map(([k,i,n,d])=>`<button class="${S.tab===k?'on':''}" data-t="${k}"><span style="font-size:18px">${i}</span><span>${n}<small>${d}</small></span></button>`).join('');
@@ -186,7 +202,7 @@ const CATS=[['ok','Recogió (en operación)','#16A34A','#FFFFFF','#15803D'],['is
  ['sup','Personal de superficie','#6B7280','#FFFFFF','#4B5563'],['pend','Aún no recoge','#FFFFFF','#111827','#CBD5E1']];
 const CATM=Object.fromEntries(CATS.map(c=>[c[0],c]));
 function catOf(l){const p=isProg(l);if(p&&p.a!=='Distribución'&&/ISEM/i.test(p.m))return'isem';if(S.ok.has(l))return'ok';if(!p)return'pend';
- if(p.a!=='Distribución')return /ISEM/i.test(p.m)?'isem':'prog';const m=String(p.m||'').toUpperCase();
+ if(p.a!=='Distribución'&&p.a!=='Lamparero')return /ISEM/i.test(p.m)?'isem':'prog';const m=String(p.m||'').toUpperCase();if(m.includes('ISEM'))return'isem';
  if(m.includes('MÉDICO')||m.includes('MEDICO'))return'dm';if(m.includes('VACAC'))return'vac';if(m.includes('SUBSID'))return'sub';
  if(m.includes('RESTRING'))return'res';if(m.includes('FALTA'))return'fal';if(m.includes('LIC')||m.includes('PERMISO'))return'lic';return'sup'}
 async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);for(let k=1;k<=6;k++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-k),f=hoyStr(d);
@@ -195,7 +211,27 @@ async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);for(let k=
 let HIST=[];
 function beep(ok=true){try{const C=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();o.frequency.value=ok?880:300;o.connect(g);g.connect(C.destination);g.gain.value=.08;o.start();o.stop(C.currentTime+(ok?.12:.25))}catch(e){}}
 function postMark(n){const L=(S.lamp&&S.lamp[n])||LASTLAMP[n];if(L){S.lamp=S.lamp||{};S.lamp[n]=String(L)}else ASK=n;HIST=[n,...HIST.filter(x=>x!==n)].slice(0,8);beep(true)}
-function vLampReal1(){
+/* ---------- Lista del turno (pantalla inicial del lamparero) ---------- */
+let VISTA='';
+function vListaTurno(){
+ const lp=l=>(S.lamp&&S.lamp[l])||LASTLAMP[l]||'';
+ const cur=l=>{if(BASEO.excl[l])return'X:'+BASEO.excl[l].m;const e=BASEO.est[l];if(estVig(e))return e.m;return''};
+ const grupos={};LAMPS.forEach(l=>{const c=catOf(l)==='ok'?'pend':catOf(l);(grupos[c]=grupos[c]||[]).push(l)});
+ const ord=['pend','isem','prog','dm','vac','sub','lic','res','fal','sup'];
+ const nlog=BASEO.log.filter(x=>x.f===S.fecha).length;
+ const fila=l=>{const p=isProg(l),c=cur(l);const dist=p&&p.a==='Distribución'?p.m:'';const adm=p&&p.a!=='Distribución'&&p.a!=='Lamparero'?p.m:'';
+  return `<tr><td><b>${l}</b></td><td><input class="lt-lp" data-lpl="${l}" value="${esc(lp(l))}" inputmode="numeric" placeholder="—"></td><td>${esc(W[l])}<div class="mu sm">${esc(LAB[l]||'')}</div></td>
+  <td>${adm?`<span class="pill p-b">${esc(adm)}</span><div class="mu sm">programado por Administración</div>`:`<select class="lt-sel" data-est="${l}">${OPTL.map(([v,t])=>`<option value="${v}" ${v===c?'selected':''}>${t}${!v&&dist?' (distribución dice: '+esc(dist)+')':''}</option>`).join('')}</select>${c?'<div class="sm" style="color:#B45309">✎ cambiado por el lamparero</div>':dist?'<div class="mu sm">Según distribución: '+esc(dist)+'</div>':''}`}</td></tr>`};
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>📋 Lista del turno · antes de empezar</h2><p>Revisa quiénes deben entrar, su lámpara asignada y quiénes no vienen (ISEM, descanso médico, vacaciones…). Si te avisaron algo distinto, cámbialo aquí: <b>queda guardado en el historial</b> y Psicología lo revisa.</p></div><div class="r"><button class="btn" id="lt-ok">✓ Lista revisada · empezar entrega</button></div></div>
+ <div class="kp" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="k"><b style="color:#0F2A4A">${(grupos.pend||[]).length}</b><span>Deben entrar</span></div><div class="k"><b style="color:#0891B2">${(grupos.isem||[]).length}</b><span>En ISEM</span></div><div class="k"><b>${LAMPS.length-(grupos.pend||[]).length-(grupos.isem||[]).length}</b><span>Con otro motivo</span></div><div class="k"><b style="color:#B45309">${nlog}</b><span>Cambios hechos hoy</span></div></div></div>
+ ${ord.filter(k=>grupos[k]).map(k=>{const c=CATM[k];return `<div class="card"><div class="lt-h"><i style="background:${c[2]};border:2px solid ${c[4]}"></i><h2 style="margin:0">${k==='pend'?'Deben entrar':c[1]}</h2><span class="pill">${grupos[k].length}</span></div><div style="overflow-x:auto"><table class="lt"><tr><th>Código</th><th>💡 Lámpara</th><th>Trabajador</th><th>Estado para este turno</th></tr>${grupos[k].map(fila).join('')}</table></div></div>`}).join('')}
+ ${EXCL.length?`<div class="card"><div class="lt-h"><i style="background:#fff;border:2px dashed #94A3B8"></i><h2 style="margin:0">Fuera de la lista de esta casa</h2><span class="pill">${EXCL.length}</span></div><p class="mu sm">No se cuentan (supervisores, cesados, días libres, no existen). Si alguno sí debe entrar, cámbialo a “Debe entrar”.</p><table class="lt"><tr><th>Código</th><th>Trabajador</th><th>Motivo</th><th></th></tr>${EXCL.map(([l,m])=>`<tr><td><b>${l}</b></td><td>${esc(ALL[l]?titC(ALL[l].n):'')}</td><td>${esc(m)}</td><td>${BASEO.excl[l]?`<button class="btn gh sm" data-rein="${l}">Debe entrar</button>`:''}</td></tr>`).join('')}</table></div>`:''}
+ <div class="card"><div class="lt-h"><h2 style="margin:0">🕘 Historial de cambios</h2><span class="pill">${BASEO.log.length}</span></div>${BASEO.log.length?`<table class="lt"><tr><th>Fecha y hora</th><th>Quién</th><th>Código</th><th>Trabajador</th><th>Antes</th><th>Después</th></tr>${BASEO.log.slice().reverse().slice(0,60).map(x=>`<tr><td class="sm">${esc(x.h)}</td><td class="sm">${esc(x.u)}</td><td><b>${esc(x.l)}</b></td><td class="sm">${esc(titC(x.n||''))}</td><td class="sm mu">${esc(x.de)}</td><td class="sm"><b>${esc(x.a)}</b></td></tr>`).join('')}</table>`:'<p class="mu sm">Todavía no hay cambios.</p>'}</div>`;
+ $('#lt-ok').onclick=()=>{VISTA='';try{localStorage.setItem('cva-lista|'+clave(),'1')}catch(e){}vLamp()};
+ document.querySelectorAll('[data-est]').forEach(sl=>sl.onchange=()=>{const l=+sl.dataset.est;let v=sl.value,nota='';if(v==='Descanso médico'&&confirm('¿El descanso médico es solo por hoy?\n\nAceptar = solo hoy · Cancelar = hasta nuevo aviso'))nota='hoy';cambiarBase(l,v,nota)});
+ document.querySelectorAll('[data-rein]').forEach(b=>b.onclick=()=>cambiarBase(+b.dataset.rein,'',''));
+ document.querySelectorAll('[data-lpl]').forEach(x=>x.onchange=()=>{const l=+x.dataset.lpl,v=x.value.trim();const ant=(S.lamp&&S.lamp[l])||'';S.lamp=S.lamp||{};if(v)S.lamp[l]=v;else delete S.lamp[l];BASEO.log.push({h:new Date().toLocaleString('es-PE'),f:S.fecha,u:ROL==='lampara'?'Lamparero':'Psicología',l,n:ALL[l]?ALL[l].n:'',de:'Lámpara '+(ant||'—'),a:'Lámpara '+(v||'—')});guardarBase();guardar()})}
+function vLampReal1(){if(VISTA===''&&!S.ok.size&&!S.enviado){let seen=0;try{seen=localStorage.getItem('cva-lista|'+clave())}catch(e){}if(!seen)VISTA='lista'}if(VISTA==='lista')return vListaTurno();
  const cnt={};LAMPS.forEach(l=>{const c=catOf(l);cnt[c]=(cnt[c]||0)+1});
  const ok=cnt.ok||0,isem=cnt.isem||0,pend=cnt.pend||0,mot=LAMPS.length-ok-isem-pend,esp=ok+pend,pc=esp?Math.round(ok*100/esp):0;
  const lp=l=>(S.lamp&&S.lamp[l])||'';
@@ -204,7 +240,7 @@ function vLampReal1(){
  const last=HIST[0];
  $('#app').innerHTML=`<div class="card lp-top">
   <div class="lp-row">
-   <div class="lp-in"><div class="lbl" style="margin:0 0 4px">Código del trabajador o apellido</div><input id="in" class="big" autocomplete="off" placeholder="Ej.: 388 o Quispe" style="width:100%"></div>
+   <div class="lp-in"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl" style="margin:0 0 4px">Código del trabajador o apellido</div><button class="lnk" id="ver-lista">📋 Ver / corregir lista del turno</button></div><input id="in" class="big" autocomplete="off" placeholder="Ej.: 388 o Quispe" style="width:100%"></div>
    <div class="lp-prog"><div class="lp-pn"><b>${ok}</b> de ${esp}</div><div class="mu sm">recogieron su lámpara</div><div class="prog"><div style="width:${pc}%"></div></div><div class="sm" style="margin-top:3px"><b>${pend}</b> faltan · ${isem} en ISEM · ${mot} con motivo</div></div>
   </div>
   <div id="who" class="lp-who">${ASK?`<div class="lp-card ask"><div class="lp-av">${ini(W[ASK]||'?')}</div><div style="flex:1"><div class="lp-nm">✓ ${ASK} · ${esc(W[ASK]||'')}</div><div class="sm">No tiene lámpara asignada esta semana. ¿Qué N° de lámpara le entregas?</div>
@@ -218,6 +254,7 @@ function vLampReal1(){
   <aside class="leyenda"><div class="lt">Leyenda de colores</div><div class="mu sm" style="margin-bottom:8px">Toca un grupo para ver solo esos trabajadores.</div>${CATS.filter(c=>cnt[c[0]]).map(([k,n,bg,fg,bd])=>`<button class="li ${FILT===k?'on':''}" data-ft="${k}" style="--bg:${bg};--fg:${fg};--bd:${bd}"><i></i><span>${n}</span><b>${cnt[k]}</b></button>`).join('')}${FILT?'<button class="li todos" data-ft=""><span>Ver todos</span></button>':''}</aside></div></div>
  <div class="lp-bar"><span class="sm"><b>${ok}</b> recogieron · <b>${pend}</b> faltan</span><button class="btn am" id="ci">Terminé el ingreso → motivos de los que faltan</button></div>`;
  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{FILT=b.dataset.ft||null;vLamp()});
+ $('#ver-lista').onclick=()=>{VISTA='lista';vLamp();window.scrollTo(0,0)};
  document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const l=+b.dataset.undo;S.ok.delete(l);HIST=HIST.filter(x=>x!==l);MSG=`<div class="c p-g">Se quitó el ✓ de ${l} · ${esc(W[l]||'')}</div>`;guardar();vLamp()});
  const cambiaLp=l=>{const q=prompt('N° de lámpara para '+l+' · '+W[l]+':',lp(l)||'');if(q===null)return;S.lamp=S.lamp||{};if(q.trim())S.lamp[l]=q.trim();else delete S.lamp[l];guardar();vLamp()};
  document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>cambiaLp(+b.dataset.cl));
@@ -356,7 +393,7 @@ function repHTMLReal(){
  <div class="lbl" style="margin-top:14px">Cómo se compone la guardia</div><div class="rbar">${bar}</div><div class="rleg">${leg}</div></div>
  <div class="two"><div class="card"><div class="ttl"><div><h2>Ausentes del día: ¿por qué no vinieron?</h2><p>Motivo validado por Bienestar Social (${aus.length} trabajadores)</p></div></div>${ks.length?ks.map(k=>`<div class="bar"><span><b>${GROUP[k]?GROUP[k][0]:k}</b></span><div class="t"><div style="width:${G[k].length*100/mx}%;background:${GROUP[k]?GROUP[k][1]:'#888'}"></div></div><b style="text-align:right">${G[k].length}</b></div>`).join(''):'<p class="mu">Nadie faltó.</p>'}</div>
  <div class="card"><div class="ttl"><div><h2>Calidad del registro</h2><p>Lo que marcó el lamparero frente a lo validado</p></div></div>
- <div class="kp"><div class="k"><b style="color:#16A34A">${v}/${aus.length}</b><span>Validados por Bienestar</span></div><div class="k"><b style="color:${C.length?'#B45309':'#16A34A'}">${C.length}</b><span>Corregidos por Bienestar</span></div><div class="k"><b>${Object.keys(S.nuevos||{}).length}</b><span>Lámparas nuevas por verificar</span></div></div>
+ <div class="kp"><div class="k"><b style="color:#16A34A">${v}/${aus.length}</b><span>Validados por Bienestar</span></div><div class="k"><b style="color:${C.length?'#B45309':'#16A34A'}">${C.length}</b><span>Corregidos por Bienestar</span></div><div class="k"><b>${Object.keys(S.nuevos||{}).length}</b><span>Lámparas nuevas por verificar</span></div><div class="k"><b style="color:#B45309">${BASEO.log.filter(x=>x.f===S.fecha).length}</b><span>Cambios del lamparero a la lista</span></div></div>${BASEO.log.filter(x=>x.f===S.fecha).map(x=>`<div class="al">✎ <b>${esc(x.l)} · ${esc(titC(x.n||''))}</b>: ${esc(x.de)} → <b>${esc(x.a)}</b> <span class="mu sm">(${esc(x.u)}, ${esc(x.h)})</span></div>`).join('')}
  ${C.length?C.map(l=>`<div class="al">✎ <b>${l} · ${esc(W[l])}</b>: lamparero puso <b>${LMN[S.mot[l]]}</b> → Bienestar validó <b>${esc(bsMot(l))}</b></div>`).join(''):'<p class="mu sm" style="margin-top:10px">Sin correcciones: lo que marcó el lamparero coincide con Bienestar.</p>'}</div></div>
  <div class="card"><div class="ttl"><div><h2>Detalle de ausentes del día</h2><p>${aus.length} trabajadores · primero los que no avisaron</p></div></div><div style="overflow-x:auto"><table><tr><th>Código</th><th>💡</th><th>Trabajador</th><th>Labor</th><th>Lamparero</th><th>Motivo validado</th><th>Autorizó</th><th>Verificación</th><th>Estado</th></tr>
  ${aus.sort((a,b)=>((code(a)==='F'?0:1)-(code(b)==='F'?0:1))||a-b).map(l=>{const b=S.bs[l]||{};return `<tr><td><b>${l}</b></td><td>${esc(lp(l)||'—')}</td><td>${esc(W[l])}</td><td class="mu sm">${esc(LAB[l]||'—')}</td><td class="sm">${esc(LMN[S.mot[l]]||'—')}</td><td><span class="pill ${code(l)==='F'?'p-r':'p-ok'}">${esc(bsMot(l))}</span>${corr(l)?' <span class="pill p-y">✎</span>':''}</td><td class="sm">${esc(b.aut||'—')}</td><td class="sm mu">${b.ok?esc(b.seg)+' · '+esc(b.ev):'—'}</td><td>${b.ok?'<span class="pill p-ok">✔ Validado</span>':'<span class="pill p-y">Pendiente</span>'}</td></tr>`}).join('')}</table></div></div>
@@ -385,7 +422,7 @@ function vRep(){
 const TABS={lampara:['LAMP'],bienestar:['BS','REP'],administracion:['ADM','REP']};
 if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...T.filter(x=>al.includes(x[0])));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
 if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa='Julcani';[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();
- (async()=>{ // si quedó un ingreso sin enviar del turno anterior, abrirlo primero
+ (async()=>{await cargarBase();cargarGuardia();render(); // si quedó un ingreso sin enviar del turno anterior, abrirlo primero
   if(ROL==='lampara'||ROL==='admin'){try{const d0=aFecha(S.fecha),prev=S.turno==='D'?[hoyStr(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-1)),'N']:[S.fecha,'D'];
    const r=await PA.api({a:'cvaLista',fecha:prev[0]},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).find(z=>z&&z.casa===S.casa&&z.turno===prev[1]&&z.estado!=='enviado'&&(z.ok||[]).length);
    if(x){S.fecha=x.fecha;S.turno=x.turno;S.g=x.guardia;cargarGuardia();ctxReal();MSG=`<div class="c p-b" style="display:block"><b>Se abrió el ingreso del turno anterior (${x.fecha} · ${x.turno==='N'?'noche':'día'} · Guardia ${x.guardia})</b> porque todavía no se envió. Termínalo y envíalo; luego cambia arriba al turno de hoy.</div>`}}catch(e){}}
