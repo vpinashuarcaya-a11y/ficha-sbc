@@ -289,7 +289,7 @@ function vLampReal1(){if(VISTA===''&&!S.ok.size&&!S.enviado){let seen=0;try{seen
  const shown=LAMPS.filter(l=>!FILT||catOf(l)===FILT).sort((a,b)=>FILT?a-b:(order(a)-order(b))||a-b);
  const last=HIST[0];
  $('#app').innerHTML=`<div class="card lp-top">
-  <div class="lp-row">
+  <div class="lp-row" style="${KIOSK?'align-items:start':''}">
    <div class="lp-in"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl" style="margin:0 0 4px">Código del trabajador o apellido</div><button class="lnk" id="ver-lista">📋 Ver / corregir lista del turno</button></div><input id="in" class="big" autocomplete="off" placeholder="Ej.: 388 o Quispe" style="width:100%" ${KIOSK&&!window._abc?'inputmode="none"':''}>${KIOSK?`<div class="kp-pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Borrar">⌫</button><button data-k="0">0</button><button data-k="ok" class="kp-ok">✓</button></div><div style="display:flex;gap:8px;margin-top:6px"><button class="lnk" id="kp-abc">${window._abc?'123 Teclado numérico':'ABC Buscar por apellido'}</button></div>`:''}<div style="margin-top:6px"><button class="lnk" id="kp-tg">${KIOSK?'💻 Quitar teclado en pantalla':'⌨ Teclado en pantalla (tablet)'}</button></div></div>
    <div class="lp-prog"><div class="lp-pn"><b>${ok}</b> de ${esp}</div><div class="mu sm">recogieron su lámpara</div><div class="prog"><div style="width:${pc}%"></div></div><div class="sm" style="margin-top:3px"><b>${pend}</b> faltan · ${isem} en ISEM · ${mot} con motivo</div></div>
   </div>
