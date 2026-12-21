@@ -260,7 +260,7 @@ function vListaTurno(){
 function vLampReal1(){if(VISTA===''&&!S.ok.size&&!S.enviado){let seen=0;try{seen=localStorage.getItem('cva-lista|'+clave())}catch(e){}if(!seen)VISTA='lista'}if(VISTA==='lista')return vListaTurno();
  const cnt={};LAMPS.forEach(l=>{const c=catOf(l);cnt[c]=(cnt[c]||0)+1});
  const ok=cnt.ok||0,isem=cnt.isem||0,pend=cnt.pend||0,mot=LAMPS.length-ok-isem-pend,esp=ok+pend,pc=esp?Math.round(ok*100/esp):0;
- const lp=l=>(S.lamp&&S.lamp[l])||'';
+ const lp=l=>(S.lamp&&S.lamp[l])||LASTLAMP[l]||'';
  const order=l=>({pend:0,ok:1}[catOf(l)]??2);
  const shown=LAMPS.filter(l=>!FILT||catOf(l)===FILT).sort((a,b)=>FILT?a-b:(order(a)-order(b))||a-b);
  const last=HIST[0];
