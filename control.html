@@ -140,17 +140,27 @@ async function cargarBase(){try{const r=await PA.api({a:'cvaLista',fecha:'BASE'}
 async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000)}catch(e){}}
 const esSup=w=>/SUPERVISOR|JEFE/i.test(w.c||'')||String((w.ds||{}).lb||'').toUpperCase()==='SUP';
 const estVig=e=>e&&(!e.hasta||aFecha(S.fecha)<=aFecha(e.hasta));
-function cambiarBase(l,val,nota){const w=ALL[l];const ant=BASEO.excl[l]?BASEO.excl[l].m:(estVig(BASEO.est[l])?BASEO.est[l].m:'Según distribución');
- delete BASEO.excl[l];delete BASEO.est[l];const h=new Date().toLocaleString('es-PE');
- if(val.startsWith('X:'))BASEO.excl[l]={m:val.slice(2),f:S.fecha,h,u:ROL||''};else if(val)BASEO.est[l]={m:val,f:S.fecha,h,u:ROL||'',hasta:nota==='hoy'?S.fecha:''};
- BASEO.log.push({h,f:S.fecha,u:(ROL==='lampara'?'Lamparero':ROL==='admin'?'Psicología':ROL||''),l,n:w?w.n:'',de:ant,a:val?val.replace('X:',''):'Debe entrar'});
+const quien=()=>ROL==='lampara'?'Lamparero':ROL==='admin'?'Psicología':ROL==='administracion'?'Administración':ROL==='bienestar'?'Bienestar':(ROL||'');
+const estadoTxt=l=>{if(BASEO.excl[l])return BASEO.excl[l].m;if(estVig(BASEO.est[l]))return BASEO.est[l].m;if(BASEO.incl&&BASEO.incl[l])return'Debe entrar';const w=ALL[l];if(w&&esSup(w))return'Supervisor (va aparte)';return'Según distribución'};
+function cambiarBase(l,val,nota){const w=ALL[l];BASEO.incl=BASEO.incl||{};const ant=estadoTxt(l);
+ const prev={x:BASEO.excl[l]||null,e:BASEO.est[l]||null,i:!!BASEO.incl[l]};
+ delete BASEO.excl[l];delete BASEO.est[l];delete BASEO.incl[l];const h=new Date().toLocaleString('es-PE');
+ if(val.startsWith('X:'))BASEO.excl[l]={m:val.slice(2),f:S.fecha,h,u:ROL||''};else if(val)BASEO.est[l]={m:val,f:S.fecha,h,u:ROL||'',hasta:nota==='hoy'?S.fecha:''};else if(w&&esSup(w))BASEO.incl[l]=true;
+ BASEO.log.push({id:Date.now(),h,f:S.fecha,u:quien(),l,n:w?w.n:'',de:ant,a:val?val.replace('X:',''):'Debe entrar',prev});
+ MSG=`<div class="c p-ok">✓ ${l} · ${esc(titC(w?w.n:''))}: ${esc(ant)} → <b>${esc(val?val.replace('X:',''):'Debe entrar')}</b> <button class="lnk" data-undo-base="1">↶ Deshacer</button></div>`;
  guardarBase();cargarGuardia(true);vLamp()}
+function deshacerBase(id){const k=id?BASEO.log.findIndex(x=>x.id===id):(()=>{for(let i=BASEO.log.length-1;i>=0;i--){const x=BASEO.log[i];if(x.prev&&!x.undone&&!x.esUndo)return i}return -1})();
+ if(k<0){alert('No hay cambios para deshacer.');return}const e=BASEO.log[k];if(!e.prev){alert('Este cambio es antiguo y no se puede deshacer automáticamente; cámbialo a mano.');return}
+ const l=e.l;BASEO.incl=BASEO.incl||{};const ant=estadoTxt(l);delete BASEO.excl[l];delete BASEO.est[l];delete BASEO.incl[l];
+ if(e.prev.x)BASEO.excl[l]=e.prev.x;if(e.prev.e)BASEO.est[l]=e.prev.e;if(e.prev.i)BASEO.incl[l]=true;e.undone=true;
+ BASEO.log.push({id:Date.now(),h:new Date().toLocaleString('es-PE'),f:S.fecha,u:quien(),l,n:e.n,de:ant,a:'↶ Deshecho (vuelve a: '+e.de+')',esUndo:true});
+ MSG=`<div class="c p-g">↶ Se deshizo el cambio de ${l} · ${esc(titC(e.n||''))}: vuelve a <b>${esc(e.de)}</b></div>`;guardarBase();cargarGuardia(true);vLamp()}
 function cargarGuardia(keep){
  const SV=keep?{ok:S.ok,mot:S.mot,lamp:S.lamp,nuevos:S.nuevos,fase:S.fase,enviado:S.enviado,hora:S.hora,bs:S.bs,extra:S.extra,prog:(S.prog||[]).filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero')}:null;
  ALL={};INFO={};EXCL=[];const W2={},L2={},prog=[];
  (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
   if(!w.ds||!w.ds.gd||String(PA.guardiaDe(w)).trim()!==S.g||casaDe(w)!==S.casa)return; // solo quienes figuran en la distribución vigente
-  if(BASEO.excl[lp]||esSup(w)){EXCL.push([lp,BASEO.excl[lp]?BASEO.excl[lp].m:'Supervisor (va aparte)']);return}
+  if(BASEO.excl[lp]||(esSup(w)&&!(BASEO.incl||{})[lp])){EXCL.push([lp,BASEO.excl[lp]?BASEO.excl[lp].m:'Supervisor (va aparte)']);return}
   W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
   const e=BASEO.est[lp];if(estVig(e))prog.push({l:lp,m:e.m,c:e.m.length>12?e.m.slice(0,11)+'.':e.m,a:'Lamparero'});
   else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
@@ -220,13 +230,14 @@ function abrirMenu(l,x,y){cerrarMenu();const lp=(S.lamp&&S.lamp[l])||LASTLAMP[l]
  <button data-a="lp">💡 Cambiar N° de lámpara</button>
  <button data-a="st">🔁 Cambiar estado ▸</button>
  <div class="cm-sub" hidden>${OPTL.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div>
- <button data-a="info">📄 Ver sus datos</button>`;
+ <button data-a="info">📄 Ver sus datos</button>${BASEO.log.some(x=>String(x.l)===String(l)&&x.prev&&!x.undone)?'<button data-a="undo">↶ Deshacer su último cambio</button>':''}`;
  document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.max(6,Math.min(x,innerWidth-r.width-6))+'px';m.style.top=Math.max(6,Math.min(y,innerHeight-r.height-6))+'px';
  m.querySelector('[data-a="mk"]').onclick=()=>{cerrarMenu();if(S.ok.has(l)){S.ok.delete(l);HIST=HIST.filter(z=>z!==l);MSG=`<div class="c p-g">Se quitó el ✓ de ${l} · ${esc(W[l]||'')}</div>`;guardar();vLamp()}else marcar(l)};
  m.querySelector('[data-a="lp"]').onclick=()=>{cerrarMenu();const q=prompt('N° de lámpara para '+l+' · '+W[l]+':',lp);if(q===null)return;const ant=(S.lamp&&S.lamp[l])||'';S.lamp=S.lamp||{};if(q.trim())S.lamp[l]=q.trim();else delete S.lamp[l];BASEO.log.push({h:new Date().toLocaleString('es-PE'),f:S.fecha,u:ROL==='lampara'?'Lamparero':'Psicología',l,n:ALL[l]?ALL[l].n:'',de:'Lámpara '+(ant||'—'),a:'Lámpara '+(q.trim()||'—')});guardarBase();guardar();vLamp()};
  m.querySelector('[data-a="st"]').onclick=e=>{e.stopPropagation();const sb=m.querySelector('.cm-sub');sb.hidden=!sb.hidden;const r2=m.getBoundingClientRect();if(r2.bottom>innerHeight)m.style.top=Math.max(6,innerHeight-r2.height-6)+'px'};
  m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{cerrarMenu();const v=b.dataset.v;let nota='';if(v==='Descanso médico'&&confirm('¿El descanso médico es solo por hoy?\n\nAceptar = solo hoy · Cancelar = hasta nuevo aviso'))nota='hoy';if(v&&S.ok.has(l)&&!/ISEM/.test(v))S.ok.delete(l);cambiarBase(l,v,nota)});
  m.querySelector('[data-a="info"]').onclick=()=>{cerrarMenu();verDatos(l)};
+ const ub=m.querySelector('[data-a="undo"]');if(ub)ub.onclick=()=>{cerrarMenu();const e=BASEO.log.slice().reverse().find(x=>String(x.l)===String(l)&&x.prev&&!x.undone);if(e)deshacerBase(e.id)};
  setTimeout(()=>{document.addEventListener('click',cerrarMenu,{once:true});document.addEventListener('scroll',cerrarMenu,{once:true,capture:true})},0)}
 function verDatos(l){const w=ALL[l]||{},ds=w.ds||{},lp=(S.lamp&&S.lamp[l])||LASTLAMP[l]||'—',p=isProg(l),lg=BASEO.log.filter(x=>String(x.l)===String(l)).slice().reverse();
  const d=document.createElement('div');d.className='cm-modal';d.innerHTML=`<div class="cm-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">${l} · ${esc(titC(w.n||W[l]||''))}</h2><button class="btn gh sm" id="cm-x">Cerrar</button></div>
@@ -248,14 +259,16 @@ function vListaTurno(){
  const fila=l=>{const p=isProg(l),c=cur(l);const dist=p&&p.a==='Distribución'?p.m:'';const adm=p&&p.a!=='Distribución'&&p.a!=='Lamparero'?p.m:'';
   return `<tr><td><b>${l}</b></td><td><input class="lt-lp" data-lpl="${l}" value="${esc(lp(l))}" inputmode="numeric" placeholder="—"></td><td>${esc(W[l])}<div class="mu sm">${esc(LAB[l]||'')}</div></td>
   <td>${adm?`<span class="pill p-b">${esc(adm)}</span><div class="mu sm">programado por Administración</div>`:`<select class="lt-sel" data-est="${l}">${OPTL.map(([v,t])=>`<option value="${v}" ${v===c?'selected':''}>${t}${!v&&dist?' (distribución dice: '+esc(dist)+')':''}</option>`).join('')}</select>${c?'<div class="sm" style="color:#B45309">✎ cambiado por el lamparero</div>':dist?'<div class="mu sm">Según distribución: '+esc(dist)+'</div>':''}`}</td></tr>`};
- $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>📋 Lista del turno · antes de empezar</h2><p>Revisa quiénes deben entrar, su lámpara asignada y quiénes no vienen (ISEM, descanso médico, vacaciones…). Si te avisaron algo distinto, cámbialo aquí: <b>queda guardado en el historial</b> y Psicología lo revisa.</p></div><div class="r"><button class="btn" id="lt-ok">✓ Lista revisada · empezar entrega</button></div></div>
+ $('#app').innerHTML=`<div class="card"><div class="ttl"><div><h2>📋 Lista del turno · antes de empezar</h2><p>Revisa quiénes deben entrar, su lámpara asignada y quiénes no vienen (ISEM, descanso médico, vacaciones…). Si te avisaron algo distinto, cámbialo aquí: <b>queda guardado en el historial</b> y Psicología lo revisa.</p></div><div class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gh" id="lt-undo">↶ Deshacer último cambio</button><button class="btn" id="lt-ok">✓ Lista revisada · empezar entrega</button></div></div>${MSG?'<div style="margin:8px 0">'+MSG+'</div>':''}
  <div class="kp" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="k"><b style="color:#0F2A4A">${(grupos.pend||[]).length}</b><span>Deben entrar</span></div><div class="k"><b style="color:#0891B2">${(grupos.isem||[]).length}</b><span>En ISEM</span></div><div class="k"><b>${LAMPS.length-(grupos.pend||[]).length-(grupos.isem||[]).length}</b><span>Con otro motivo</span></div><div class="k"><b style="color:#B45309">${nlog}</b><span>Cambios hechos hoy</span></div></div></div>
  ${ord.filter(k=>grupos[k]).map(k=>{const c=CATM[k];return `<div class="card"><div class="lt-h"><i style="background:${c[2]};border:2px solid ${c[4]}"></i><h2 style="margin:0">${k==='pend'?'Deben entrar':c[1]}</h2><span class="pill">${grupos[k].length}</span></div><div style="overflow-x:auto"><table class="lt"><tr><th>Código</th><th>💡 Lámpara</th><th>Trabajador</th><th>Estado para este turno</th></tr>${grupos[k].map(fila).join('')}</table></div></div>`}).join('')}
- ${EXCL.length?`<div class="card"><div class="lt-h"><i style="background:#fff;border:2px dashed #94A3B8"></i><h2 style="margin:0">Fuera de la lista de esta casa</h2><span class="pill">${EXCL.length}</span></div><p class="mu sm">No se cuentan (supervisores, cesados, días libres, no existen). Si alguno sí debe entrar, cámbialo a “Debe entrar”.</p><table class="lt"><tr><th>Código</th><th>Trabajador</th><th>Motivo</th><th></th></tr>${EXCL.map(([l,m])=>`<tr><td><b>${l}</b></td><td>${esc(ALL[l]?titC(ALL[l].n):'')}</td><td>${esc(m)}</td><td>${BASEO.excl[l]?`<button class="btn gh sm" data-rein="${l}">Debe entrar</button>`:''}</td></tr>`).join('')}</table></div>`:''}
- <div class="card"><div class="lt-h"><h2 style="margin:0">🕘 Historial de cambios</h2><span class="pill">${BASEO.log.length}</span></div>${BASEO.log.length?`<table class="lt"><tr><th>Fecha y hora</th><th>Quién</th><th>Código</th><th>Trabajador</th><th>Antes</th><th>Después</th></tr>${BASEO.log.slice().reverse().slice(0,60).map(x=>`<tr><td class="sm">${esc(x.h)}</td><td class="sm">${esc(x.u)}</td><td><b>${esc(x.l)}</b></td><td class="sm">${esc(titC(x.n||''))}</td><td class="sm mu">${esc(x.de)}</td><td class="sm"><b>${esc(x.a)}</b></td></tr>`).join('')}</table>`:'<p class="mu sm">Todavía no hay cambios.</p>'}</div>`;
+ ${EXCL.length?`<div class="card"><div class="lt-h"><i style="background:#fff;border:2px dashed #94A3B8"></i><h2 style="margin:0">Fuera de la lista de esta casa</h2><span class="pill">${EXCL.length}</span></div><p class="mu sm">No se cuentan (supervisores, cesados, días libres, no existen). Si alguno sí debe entrar, cámbialo a “Debe entrar”.</p><table class="lt"><tr><th>Código</th><th>Trabajador</th><th>Cargo</th><th>Estado (puedes cambiarlo)</th></tr>${EXCL.map(([l,m])=>{const v=BASEO.excl[l]?'X:'+BASEO.excl[l].m:'X:Supervisor';return `<tr><td><b>${l}</b></td><td>${esc(ALL[l]?titC(ALL[l].n):'')}</td><td class="mu sm">${esc(ALL[l]?titC(ALL[l].c||''):'')}</td><td><select class="lt-sel" data-est="${l}">${OPTL.map(([o,t])=>`<option value="${o}" ${o===v?'selected':''}>${t}</option>`).join('')}</select></td></tr>`}).join('')}</table></div>`:''}
+ <div class="card"><div class="lt-h"><h2 style="margin:0">🕘 Historial de cambios</h2><span class="pill">${BASEO.log.length}</span></div>${BASEO.log.length?`<table class="lt"><tr><th>Fecha y hora</th><th>Quién</th><th>Código</th><th>Trabajador</th><th>Antes</th><th>Después</th><th></th></tr>${BASEO.log.slice().reverse().slice(0,80).map(x=>`<tr style="${x.undone?'opacity:.5;text-decoration:line-through':''}"><td class="sm">${esc(x.h)}</td><td class="sm">${esc(x.u)}</td><td><b>${esc(x.l)}</b></td><td class="sm">${esc(titC(x.n||''))}</td><td class="sm mu">${esc(x.de)}</td><td class="sm"><b>${esc(x.a)}</b></td><td>${x.prev&&!x.undone?`<button class="btn gh sm" data-undo-id="${x.id}">↶ Deshacer</button>`:''}</td></tr>`).join('')}</table>`:'<p class="mu sm">Todavía no hay cambios.</p>'}</div>`;
  $('#lt-ok').onclick=()=>{VISTA='';try{localStorage.setItem('cva-lista|'+clave(),'1')}catch(e){}vLamp()};
  document.querySelectorAll('[data-est]').forEach(sl=>sl.onchange=()=>{const l=+sl.dataset.est;let v=sl.value,nota='';if(v==='Descanso médico'&&confirm('¿El descanso médico es solo por hoy?\n\nAceptar = solo hoy · Cancelar = hasta nuevo aviso'))nota='hoy';cambiarBase(l,v,nota)});
- document.querySelectorAll('[data-rein]').forEach(b=>b.onclick=()=>cambiarBase(+b.dataset.rein,'',''));
+ document.querySelectorAll('[data-undo-id]').forEach(b=>b.onclick=()=>deshacerBase(+b.dataset.undoId));
+ $('#lt-undo').onclick=()=>deshacerBase();
+ document.querySelectorAll('[data-undo-base]').forEach(b=>b.onclick=()=>deshacerBase());
  document.querySelectorAll('[data-lpl]').forEach(x=>x.onchange=()=>{const l=+x.dataset.lpl,v=x.value.trim();const ant=(S.lamp&&S.lamp[l])||'';S.lamp=S.lamp||{};if(v)S.lamp[l]=v;else delete S.lamp[l];BASEO.log.push({h:new Date().toLocaleString('es-PE'),f:S.fecha,u:ROL==='lampara'?'Lamparero':'Psicología',l,n:ALL[l]?ALL[l].n:'',de:'Lámpara '+(ant||'—'),a:'Lámpara '+(v||'—')});guardarBase();guardar()})}
 function vLampReal1(){if(VISTA===''&&!S.ok.size&&!S.enviado){let seen=0;try{seen=localStorage.getItem('cva-lista|'+clave())}catch(e){}if(!seen)VISTA='lista'}if(VISTA==='lista')return vListaTurno();
  const cnt={};LAMPS.forEach(l=>{const c=catOf(l);cnt[c]=(cnt[c]||0)+1});
@@ -281,6 +294,7 @@ function vLampReal1(){if(VISTA===''&&!S.ok.size&&!S.enviado){let seen=0;try{seen
  <div class="lp-bar"><span class="sm"><b>${ok}</b> recogieron · <b>${pend}</b> faltan</span><button class="btn am" id="ci">Terminé el ingreso → motivos de los que faltan</button></div>`;
  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{FILT=b.dataset.ft||null;vLamp()});
  $('#ver-lista').onclick=()=>{VISTA='lista';vLamp();window.scrollTo(0,0)};
+ document.querySelectorAll('[data-undo-base]').forEach(b=>b.onclick=()=>deshacerBase());
  document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const l=+b.dataset.undo;S.ok.delete(l);HIST=HIST.filter(x=>x!==l);MSG=`<div class="c p-g">Se quitó el ✓ de ${l} · ${esc(W[l]||'')}</div>`;guardar();vLamp()});
  const cambiaLp=l=>{const q=prompt('N° de lámpara para '+l+' · '+W[l]+':',lp(l)||'');if(q===null)return;S.lamp=S.lamp||{};if(q.trim())S.lamp[l]=q.trim();else delete S.lamp[l];guardar();vLamp()};
  document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>cambiaLp(+b.dataset.cl));
