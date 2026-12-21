@@ -163,7 +163,7 @@ function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,
 function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
  clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
 function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
-function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{if(!S.prog.find(x=>x.l===p.l))S.prog.push(p)});
+function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{S.prog=S.prog.filter(x=>!(x.l==p.l&&(x.a==='Distribución'||x.a==='Lamparero')));if(!S.prog.find(x=>x.l==p.l))S.prog.push(p)});
  (S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia';}});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
  S.ok.forEach(l=>{S.prog=S.prog.filter(p=>!(p.l===l&&p.a==='Distribución'))});
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
