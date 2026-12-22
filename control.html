@@ -161,6 +161,7 @@ let BASEO={excl:{},est:{},log:[]},EXCL=[];
 const OPTL=[['','✅ Debe entrar'],['Vacaciones','🏖 Vacaciones'],['Descanso médico','🩺 Descanso médico'],['Subsidio','🏥 Subsidio'],['Licencia sindical','🤝 Licencia sindical'],['Permiso','📝 Permiso'],['Capacitación ISEM','🎓 Capacitación ISEM'],['Restringido','⚠ Restringido'],['Lamparero (superficie)','🔦 Lamparero / superficie'],['X:Días libres / otra guardia','🔁 Días libres / otra guardia'],['X:Supervisor','👷 Supervisor (va aparte)'],['X:Cesado','⛔ Cesado'],['X:No existe en casa de lámparas','❌ No existe en casa de lámparas']];
 async function cargarBase(){try{const r=await PA.api({a:'cvaLista',fecha:'BASE'},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[]}catch(e){}}
 async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000)}catch(e){}}
+const esLampa=w=>/^LAMP/i.test(String((w.ds||{}).et||''))||/LAMPARA/i.test(String(w.lu||''));
 const esSup=w=>/SUPERVISOR|JEFE/i.test(w.c||'')||String((w.ds||{}).lb||'').toUpperCase()==='SUP';
 const estVig=e=>e&&(!e.hasta||aFecha(S.fecha)<=aFecha(e.hasta));
 const quien=()=>ROL==='lampara'?'Lamparero':ROL==='admin'?'Psicología':ROL==='administracion'?'Administración':ROL==='bienestar'?'Bienestar':(ROL||'');
@@ -184,6 +185,7 @@ function cargarGuardia(keep){
  (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
   if(!w.ds||!w.ds.gd||String(PA.guardiaDe(w)).trim()!==S.g||casaDe(w)!==S.casa)return; // solo quienes figuran en la distribución vigente
   if(BASEO.excl[lp]||(esSup(w)&&!(BASEO.incl||{})[lp])){EXCL.push([lp,BASEO.excl[lp]?BASEO.excl[lp].m:'Supervisor (va aparte)']);return}
+  if(esLampa(w)||(BASEO.est[lp]&&/Lamparero/i.test(BASEO.est[lp].m||''))){EXCL.push([lp,'Lamparero (no cuenta)']);return}
   W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
   const e=BASEO.est[lp];if(estVig(e))prog.push({l:lp,m:e.m,c:e.m.length>12?e.m.slice(0,11)+'.':e.m,a:'Lamparero'});
   else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!(BASEO.incl||{})[lp]){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
@@ -480,7 +482,7 @@ function vBS(){
  document.querySelectorAll('[data-ed]').forEach(e=>e.onclick=()=>{S.bs[+e.dataset.ed].ok=false;render()});
  document.querySelectorAll('[data-ok]').forEach(e=>e.onclick=()=>{const l=+e.dataset.ok,m=bsMot(l);set(l,'mot',m);if(NEED_AUT.includes(m)&&!(S.bs[l].aut)){$('#er'+l).textContent='Indica quién autorizó el permiso.';return}set(l,'seg',S.bs[l].seg||'Llamada');set(l,'ev',S.bs[l].ev||'Sin evidencia');set(l,'ok',true);render()})}
 /* ---------- REPORTE ---------- */
-function repHTMLReal(){const h=repHTMLReal0(),o=(S.prog||[]).filter(p=>!W[p.l]&&/ISEM/i.test(p.m||''));if(!o.length)return h;
+function repHTMLReal(){const h=repHTMLReal0(),o=(S.prog||[]).filter(p=>!W[p.l]&&/ISEM/i.test(p.m||'')&&!EXCL.find(x=>x[0]===p.l));if(!o.length)return h;
  return h+`<div class="card"><div class="ttl"><div><h2>ISEM · personal de otra guardia</h2><p>Programados por Administración para este turno. No suman a la guardia ${S.g}: se informan aparte.</p></div></div><table class="lt" style="margin-top:8px"><tr><th>Código</th><th>Trabajador</th><th>Guardia</th><th>Programación</th></tr>${o.map(p=>`<tr><td><b>${p.l}</b></td><td>${esc(titC((ALL[p.l]&&ALL[p.l].n)||''))}</td><td>${esc(p.og||String(PA.guardiaDe(ALL[p.l]||{})||'?').trim())}</td><td>${esc(p.m)}</td></tr>`).join('')}</table></div>`}
 function repHTMLReal0(){
  const lp=l=>(S.lamp&&S.lamp[l])||'';
