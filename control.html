@@ -496,8 +496,9 @@ function bsFijarEst(l,m,hasta,desdeHoy){const w=ALL[l];const ant=estadoTxt(l);co
  const h=new Date().toLocaleString('es-PE');BASEO.est[l]={m,f:S.fecha,h,u:'bienestar',hasta:hasta||'',src:'bs'};if(desdeHoy)BASEO.est[l].desde=S.fecha;if(BASEO.incl)delete BASEO.incl[l];
  BASEO.log.push({id:Date.now(),h,f:S.fecha,u:'Bienestar Social',l,n:w?w.n:'',de:ant,a:m+(hasta?' hasta '+hasta:''),prev});guardarBase()}
 function bsQuitarEst(l){const e=BASEO.est[l];if(e&&e.src==='bs'&&e.desde===S.fecha){delete BASEO.est[l];guardarBase()}}
-function vBSReal(){
- const P=pend().sort((a,b)=>((code(a)==='F'?0:1)-(code(b)==='F'?0:1))||a-b),v=nval(),okN=LAMPS.filter(l=>S.ok.has(l)).length,lp=l=>(S.lamp&&S.lamp[l])||'';
+function vBSReal(){const _y=window.scrollY;vBSReal0();if(window.scrollY!==_y)window.scrollTo(0,_y)}
+function vBSReal0(){
+ const P=pend().sort((a,b)=>a-b),v=nval(),okN=LAMPS.filter(l=>S.ok.has(l)).length,lp=l=>(S.lamp&&S.lamp[l])||'';
  const isDM=l=>['dm','sub'].includes(catOf(l));
  const nuevosDM=P.filter(l=>S.bs[l]&&S.bs[l].ok&&MULTI(S.bs[l].mot));
  const vig=LAMPS.filter(l=>isDM(l)||(['vac','lic'].includes(catOf(l))&&BASEO.est[l]&&BASEO.est[l].hasta));
