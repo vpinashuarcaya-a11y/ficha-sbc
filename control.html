@@ -134,7 +134,8 @@ const S={tab:'LAMP',ok:new Set(),fase:1,mot:{},enviado:false,hora:'',bs:{},prog:
 const T=[['LAMP','🔦','Lamparero','Casa de lámparas'],['ADM','🗓','Administración','Programar personal'],['BS','✅','Bienestar Social','Validar ausentismo'],['REP','📊','Reporte','Tablero del día']];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ini=n=>n.split(' ').slice(0,2).map(x=>x[0]).join('');
-const isProg=l=>S.prog.find(p=>p.l===l);
+const overr=l=>{try{const e=BASEO.est[l];return !!(e&&e.f===S.fecha&&estVig(e))}catch(x){return false}};
+const isProg=l=>{const a=S.prog.filter(p=>p.l===l);if(a.length>1&&overr(l))return a.find(p=>p.a==='Lamparero')||a[0];return a[0]};
 const tagOf=l=>{const p=isProg(l);if(!p)return null;const m=String(p.m||'');if(/ISEM/i.test(m))return'isem';if(/RESTRING/i.test(m))return'res';return null};
 const pend=()=>LAMPS.filter(l=>!S.ok.has(l)&&(!isProg(l)||tagOf(l)));
 const bsMot=l=>(S.bs[l]&&S.bs[l].mot)||DEF[S.mot[l]||'F'];
@@ -187,7 +188,7 @@ function cargarGuardia(keep){
   const e=BASEO.est[lp];if(estVig(e))prog.push({l:lp,m:e.m,c:e.m.length>12?e.m.slice(0,11)+'.':e.m,a:'Lamparero'});
   else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!(BASEO.incl||{})[lp]){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
  W=W2;LAB=L2;CEL={};LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
- if(SV){Object.assign(S,SV);S.prog=prog.filter(p=>!SV.prog.find(q=>q.l===p.l)).concat(SV.prog);(S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia'}});Object.entries(S.nuevos||{}).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);return}
+ if(SV){Object.assign(S,SV);S.prog=prog.filter(p=>overr(p.l)||!SV.prog.find(q=>q.l===p.l)).concat(SV.prog);(S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia'}});Object.entries(S.nuevos||{}).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);return}
  S.prog=prog;S.lamp={};S.nuevos={};ASK=null;FILT=null;S.ok=new Set();S.mot={};S.fase=1;S.enviado=false;S.hora='';S.bs={};S.extra=[];MSG='';
 }
 const clave=()=>[S.fecha,S.g,S.turno,S.casa].join('|');
@@ -195,7 +196,7 @@ function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,
 function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
  clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
 function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
-function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.t=r.t||{};S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{S.prog=S.prog.filter(x=>!(x.l==p.l&&(x.a==='Distribución'||x.a==='Lamparero')));if(!S.prog.find(x=>x.l==p.l))S.prog.push(p)});
+function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.t=r.t||{};S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{S.prog=S.prog.filter(x=>!(x.l==p.l&&(x.a==='Distribución'||(x.a==='Lamparero'&&!overr(+p.l)))));if(!S.prog.find(x=>x.l==p.l&&x.a!=='Lamparero'))S.prog.push(p)});
  (S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia';}});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
  S.ok.forEach(l=>{S.prog=S.prog.filter(p=>!(p.l===l&&p.a==='Distribución'&&!/RESTRING/i.test(p.m||'')))});
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
