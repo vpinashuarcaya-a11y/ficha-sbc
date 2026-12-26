@@ -225,7 +225,7 @@ function cargarGuardia(keep){
 const clave=()=>[S.fecha,S.g,S.turno,S.casa].join('|');
 function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,estado:estado||(S.enviado?'enviado':'borrador'),hora:S.hora,fase:S.fase,ok:[...S.ok],aus:(()=>{try{return pend()}catch(e){return[]}})(),t:S.t||{},mot:S.mot,extra:S.extra||[],nuevos:S.nuevos||{},lamp:S.lamp||{},prog:S.prog.filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero'),bs:S.bs,act:new Date().toISOString()}}
 function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
- clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
+ clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);try{delete PA.__cvaH[S.fecha]}catch(e){}SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
 function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
 function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.t=r.t||{};S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{S.prog=S.prog.filter(x=>!(x.l==p.l&&(x.a==='Distribución'||(x.a==='Lamparero'&&!overr(+p.l)))));if(!S.prog.find(x=>x.l==p.l&&x.a!=='Lamparero'))S.prog.push(p)});
  (S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia';}});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
@@ -233,7 +233,7 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
  let srv=null;try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
- if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
+ window._lastAct=srv?String(srv.act||''):'';if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&!SPLIT()&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
 const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
 function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
 function turnoDefault(){const now=new Date(),h=now.getHours();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());let t;
@@ -271,8 +271,12 @@ function catOf(l){const p=isProg(l),tg=tagOf(l);if(tg)return tg;if(S.ok.has(l))r
  if(p.a!=='Distribución'&&p.a!=='Lamparero')return /ISEM/i.test(p.m)?'isem':'prog';const m=String(p.m||'').toUpperCase();if(m.includes('ISEM'))return'isem';
  if(m.includes('MÉDICO')||m.includes('MEDICO'))return'dm';if(m.includes('VACAC'))return'vac';if(m.includes('SUBSID'))return'sub';
  if(m.includes('RESTRING'))return'res';if(m.includes('FALTA'))return'fal';if(m.includes('LIC')||m.includes('PERMISO'))return'lic';return'sup'}
-async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);for(let k=1;k<=6;k++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-k),f=hoyStr(d);
- try{const r=await PA.api({a:'cvaLista',fecha:f},30000);(r&&r.ok?r.lista:[]).forEach(x=>{const dt=x.datos;if(dt&&dt.casa===S.casa&&dt.lamp)Object.entries(dt.lamp).forEach(([c,v])=>{if(v&&LASTLAMP[c]===undefined)LASTLAMP[c]=v})})}catch(e){}}
+/* lectura compartida y rápida de registros por día (un solo pedido por día para todas las vistas) */
+function cvaDia(f,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{});const hoy=hoyStr(new Date());const age=maxAge!=null?maxAge:(aFecha(f)<aFecha(hoy)?300000:20000);
+ const c=C[f];if(c&&Date.now()-c.t<age)return Promise.resolve(c.r);if(P[f])return P[f];
+ P[f]=PA.api({a:'cvaLista',fecha:f},30000).then(r=>{const l=(r&&r.ok?r.lista:[])||[];C[f]={t:Date.now(),r:l};delete P[f];return l}).catch(e=>{delete P[f];return c?c.r:[]});return P[f]}
+async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);const fs=[1,2,3,4,5,6].map(k=>hoyStr(new Date(base.getFullYear(),base.getMonth(),base.getDate()-k)));
+ const R=await Promise.all(fs.map(f=>cvaDia(f)));R.forEach(L=>L.forEach(x=>{const dt=x.datos;if(dt&&dt.casa===S.casa&&dt.lamp)Object.entries(dt.lamp).forEach(([c,v])=>{if(v&&LASTLAMP[c]===undefined)LASTLAMP[c]=v})}));
  if(S.tab==='LAMP'&&S.fase===1&&!S.enviado)vLamp()}
 let HIST=[];
 function beep(ok=true){try{const C=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();o.frequency.value=ok?880:300;o.connect(g);g.connect(C.destination);g.gain.value=.08;o.start();o.stop(C.currentTime+(ok?.12:.25))}catch(e){}}
@@ -454,7 +458,7 @@ function turnosProx(){const out=[],d0=new Date(),h=d0.getHours();
 const kTurno=o=>o.fecha+'|'+o.g+'|'+o.turno;
 let ADM={sel:null,lista:null};
 async function admCargar(){const fs=[...new Set(turnosProx().map(o=>o.fecha))];const L=[];
- for(const f of fs){try{const r=await PA.api({a:'cvaLista',fecha:f},30000);if(r&&r.ok)(r.lista||[]).forEach(x=>x.datos&&L.push(x.datos))}catch(e){}}
+ const RR=await Promise.all(fs.map(f=>cvaDia(f,10000)));RR.forEach(l=>l.forEach(x=>x.datos&&L.push(x.datos)));
  ADM.lista=L;if(S.tab==='ADM')vAdm()}
 function admRegs(){const L=(ADM.lista||[]).slice(),cur=reg();const i=L.findIndex(r=>[r.fecha,r.guardia,r.turno,r.casa].join('|')===clave());if(i>=0)L[i]=cur;else L.push(cur);return L}
 async function admGuardar(o,casa,fn){
@@ -463,7 +467,7 @@ async function admGuardar(o,casa,fn){
  let r=null;try{const x=await PA.api({a:'cvaLista',fecha:o.fecha},30000);if(x&&x.ok)r=(x.lista||[]).map(y=>y.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===key).pop()||null}catch(e){}
  r=r||{fecha:o.fecha,guardia:o.g,turno:o.turno,casa,estado:'borrador',ok:[],mot:{},extra:[],prog:[],bs:{}};r.prog=r.prog||[];
  const T={prog:r.prog,ok:new Set(r.ok||[]),mot:r.mot||{}};fn(T);r.prog=T.prog;r.ok=[...T.ok];r.mot=T.mot;r.act=new Date().toISOString();
- const y=await PA.api({a:'cvaGuardar',reg:r},30000);if(!y||!y.ok)throw new Error((y&&y.error)||'No se pudo guardar');
+ const y=await PA.api({a:'cvaGuardar',reg:r},30000);try{delete PA.__cvaH[o.fecha]}catch(e){}if(!y||!y.ok)throw new Error((y&&y.error)||'No se pudo guardar');
  const L=ADM.lista||[];const i=L.findIndex(d=>[d.fecha,d.guardia,d.turno,d.casa].join('|')===key);if(i>=0)L[i]=r;else L.push(r);ADM.lista=L}
 function vAdmReal(){
  const TP=turnosProx();if(!ADM.sel||!TP.find(o=>kTurno(o)===ADM.sel))ADM.sel=kTurno(TP.find(o=>o.fecha===S.fecha&&o.turno===S.turno)||TP[0]);
@@ -492,7 +496,7 @@ function vAdmReal(){
  if(ADM.lista===null)admCargar()}
 /* ---------- BIENESTAR ---------- */
 async function recibidos(){const hoy=new Date(),fs=[0,1,2].map(k=>hoyStr(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-k)));let L=[];
- for(const f of fs){try{const r=await PA.api({a:'cvaLista',fecha:f},30000);if(r&&r.ok)L=L.concat((r.lista||[]).map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))}catch(e){}}
+ const RR=await Promise.all(fs.map(f=>cvaDia(f,15000)));RR.forEach(l=>{L=L.concat(l.map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))});
  const k=d=>[d.fecha,d.guardia,d.turno,d.casa].join('|');const U={};L.forEach(d=>{if(!U[k(d)]||String(d.act)>String(U[k(d)].act))U[k(d)]=d});
  return Object.values(U).sort((a,b)=>(aFecha(b.fecha)-aFecha(a.fecha))||String(b.hora||'').localeCompare(String(a.hora||'')))}
 async function irA(f,g,t,c){const cc=c!==S.casa;S.fecha=f;S.g=g;S.turno=t;S.casa=c;if(cc)await cargarBase();cargarGuardia();ctxReal();render();await restaurar()}
@@ -522,8 +526,8 @@ function vBS(){if(REAL&&S.enviado)return vBSReal();
 let HREC=[],HREC_K='';
 async function cargarHist(){const k=S.casa+'|'+S.fecha;if(HREC_K===k&&HREC.length)return;const base=aFecha(S.fecha),C=(PA.__cvaH=PA.__cvaH||{}),now=Date.now(),fs=[];
  for(let i=0;i<=30;i++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-i);fs.push(hoyStr(d))}
- const get=async f=>{const c=C[f];if(c&&now-c.t<300000)return c.l;try{const r=await PA.api({a:'cvaLista',fecha:f},30000);const l=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(Boolean);C[f]={t:Date.now(),l};return l}catch(e){return c?c.l:[]}};
- let L=[];for(let i=0;i<fs.length;i+=8){const part=await Promise.all(fs.slice(i,i+8).map(get));part.forEach(x=>L=L.concat(x))}
+ const get=async f=>(await cvaDia(f)).map(x=>x.datos).filter(Boolean);
+ let L=[];for(let i=0;i<fs.length;i+=16){const part=await Promise.all(fs.slice(i,i+16).map(get));part.forEach(x=>L=L.concat(x))}
  HREC=L.filter(d=>d.casa===S.casa&&d.estado==='enviado');HREC_K=k}
 const ordT=d=>aFecha(d.fecha).getTime()+(d.turno==='N'?1:0);
 const recAus=(d,l)=>Array.isArray(d.aus)?d.aus.map(Number).includes(l):!!(d.bs&&d.bs[l]);
@@ -610,6 +614,9 @@ function vBSReal0(){
   BASEO.est[l]={m,f:S.fecha,h:hh,u:'bienestar',src:'bs',ini:d,hasta:nva?'':h,nva:nva||undefined,ev:$('#rg-e').value};if(BASEO.incl)delete BASEO.incl[l];
   BASEO.log.push({id:Date.now(),h:hh,f:S.fecha,u:'Bienestar Social',l,n:w?w.n:'',de:ant,a:m+' desde '+d+(nva?' hasta nuevo aviso':' hasta '+h),prev});guardarBase();window._rgT='';window._rgL=null;cargarGuardia(true);render()}}
 
+setInterval(async()=>{try{if(!REAL||SPLIT()||document.hidden)return;if(!(S.tab==='BS'||S.tab==='REP'||ROL==='bienestar'))return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
+ const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);const d=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(z=>z&&[z.fecha,z.guardia,z.turno,z.casa].join('|')===clave()).pop();
+ if(d&&String(d.act||'')!==window._lastAct){window._lastAct=String(d.act||'');await restaurar()}else if(!S.enviado&&document.getElementById('bs-rec'))pintaRecibidos()}catch(e){}},30000);
 const SPLIT=()=>REAL&&!EMB&&(ROL==='bienestar'||ROL==='admin'||ROL==='administracion')&&(S.tab==='BS'||S.tab==='REP');
 function vSplit(){const key=[S.tab,S.fecha,S.g,S.turno].join('|'),rep=S.tab==='REP';
  if(window._spk===key&&document.getElementById('sp-grid')){if(rep)aplicarRV();return}window._spk=key;
