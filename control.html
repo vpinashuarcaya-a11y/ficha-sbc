@@ -71,7 +71,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .mu{color:var(--mu)}.sm{font-size:13px}
 @media(max-width:700px){.flow{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bar{grid-template-columns:120px 1fr 32px}.ctx{margin-left:0}}
 .cx{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}.cx option{color:#111}.dz-last{background:#ECFDF3;border:1px solid #A7E3BD;border-radius:14px;padding:12px}.dz-lt{display:flex;gap:12px;align-items:center}.dz-lk{font-size:12px;font-weight:800;color:#15803D;text-transform:uppercase;letter-spacing:.03em}.dz-ln{font-size:17px;font-weight:700;color:#0F2A4A;line-height:1.25}.dz-ln b{font-weight:800}.dz-lr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #A7E3BD}
-.lt-sec{margin-top:14px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mf-mot{display:flex;flex-wrap:wrap;gap:6px}.mf-mot .ch{font-size:13px}
+.lt-sec{margin-top:14px}.mv-form .sel,#mv-q,.per-bar .sel{width:100%;box-sizing:border-box}.per-cal{max-width:400px!important;gap:3px!important}.pc{border-radius:6px!important;font-size:10.5px!important}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mf-mot{display:flex;flex-wrap:wrap;gap:6px}.mf-mot .ch{font-size:13px}
 .mv-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 75%,#000);border:1px solid color-mix(in srgb,var(--c) 35%,#fff)}.mv-chip b{color:inherit}
 .mv-cnt{display:flex;flex-wrap:wrap;gap:6px}.mv-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0F2A4A;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .per-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.per-bar>div{flex:1;min-width:140px}.per-ks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -743,7 +743,7 @@ function bindAdmMov(){bindFormMov(null,()=>render());bindMovAcc();const i=$('#mv
 
 /* ---------- PANEL: ESTADO DEL PERSONAL Y RÉCORD DE ASISTENCIA ---------- */
 let PER={f:null,casa:'',g:'',k:'',q:'',n:250,R:[],cargado:0};
-const estVigEn=(e,f)=>e&&(!e.hasta||ymd(f)<=ymd(e.hasta))&&(!e.desde||ymd(f)>ymd(e.desde))&&(!e.ini||ymd(f)>=ymd(e.ini));
+const estVigEn=(e,f)=>e&&(!e.hasta||ymd(f)<=ymd(e.hasta))&&(!e.desde||ymd(f)>ymd(e.desde))&&(!e.ini||ymd(f)>=ymd(e.ini))&&(!e.f||ymd(f)>=ymd(e.f));
 const PK={trab:['Trabaja','#16A34A'],libre:['Descanso de guardia','#94A3B8'],vac:['Vacaciones','#EAB308'],lic:['Permisos y licencias','#92400E'],susp:['Suspensión','#475569'],isem:['Capacitación ISEM','#06B6D4'],dm:['Descanso médico','#1D4ED8'],sub:['Subsidio','#7C3AED'],res:['Restringido','#F97316'],otro:['Otro motivo','#DB2777'],prog:['Otro motivo','#DB2777']};
 async function cargarPer(force){if(!force&&PER.cargado&&Date.now()-PER.cargado<60000)return;
  const hoy=hoyStr(new Date()),d0=sumaDias(hoy,-90);const C=(PA.__cvaH=PA.__cvaH||{});
@@ -755,7 +755,7 @@ function estadoEn(w,f){const l=+w.cl,c=casaDe(w),B=BASES[c]||{est:{},excl:{},inc
  if(ev&&e.f===f&&e.u==='lampara')return{k:catTexto(e.m),t:e.m,h:e.hasta||'',o:'Lamparero (ese día)'};
  const mv=movVig(l,f);if(mv)return{k:catTexto(mv.m),t:mv.m,h:mv.hasta||'',o:mv.area+(mv.hoja?' · hoja N° '+mv.hoja:''),mv};
  if(ev)return{k:catTexto(e.m),t:e.m,h:e.hasta||'',o:e.u==='bienestar'?'Bienestar':'Lamparero'};
- const ds=w.ds||{};if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!((B.incl||{})[l])){const[mm]=motivoDist(ds);const k=catTexto(mm);return{k:k==='prog'?'otro':k,t:mm,h:'',o:'Distribución'}}
+ const ds=w.ds||{};if(ymd(f)>=ymd(sumaDias(hoyStr(new Date()),-7))&&String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!((B.incl||{})[l])){const[mm]=motivoDist(ds);const k=catTexto(mm);return{k:k==='prog'?'otro':k,t:mm,h:'',o:'Distribución'}}
  const g=String(PA.guardiaDe(w)||'').trim(),t=PA.turnoDe(g,aFecha(f));
  if(t&&(t.k==='TD'||t.k==='TN'))return{k:'trab',t:'Trabaja · turno '+(t.k==='TD'?'día':'noche'),h:'',o:'Ruster '+g};
  return{k:'libre',t:'Descanso de guardia',h:'',o:'Ruster '+g}}
