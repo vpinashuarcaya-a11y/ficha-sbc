@@ -188,8 +188,8 @@ function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN'
 /* ---------- BASE de la casa de lámparas (correcciones del lamparero con historial) ---------- */
 let BASEO={excl:{},est:{},log:[]},EXCL=[];
 const OPTL=[['','✅ Debe entrar'],['Vacaciones','🏖 Vacaciones'],['Descanso médico','🩺 Descanso médico'],['Subsidio','🏥 Subsidio'],['Licencia sindical','🤝 Licencia sindical'],['Permiso','📝 Permiso'],['Capacitación ISEM','🎓 Capacitación ISEM'],['Restringido','⚠ Restringido'],['Lamparero (superficie)','🔦 Lamparero / superficie'],['X:Días libres / otra guardia','🔁 Días libres / otra guardia'],['X:Supervisor','👷 Supervisor (va aparte)'],['X:Cesado','⛔ Cesado'],['X:No existe en casa de lámparas','❌ No existe en casa de lámparas']];
-async function cargarBase(){try{const r=await PA.api({a:'cvaLista',fecha:'BASE'},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[]}catch(e){}}
-async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000)}catch(e){}}
+async function cargarBase(){try{const L0=await cvaDia('BASE',30000);const x=L0.map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[]}catch(e){}}
+async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000);try{delete PA.__cvaH['BASE']}catch(x){}}catch(e){}}
 const esLampa=w=>/^LAMP/i.test(String((w.ds||{}).et||''))||/LAMPARA/i.test(String(w.lu||''));
 const esSup=w=>/SUPERVISOR|JEFE/i.test(w.c||'')||String((w.ds||{}).lb||'').toUpperCase()==='SUP';
 const estVig=e=>e&&(!e.hasta||aFecha(S.fecha)<=aFecha(e.hasta))&&(!e.desde||aFecha(S.fecha)>aFecha(e.desde))&&(!e.ini||aFecha(S.fecha)>=aFecha(e.ini));
@@ -232,7 +232,7 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
  S.ok.forEach(l=>{S.prog=S.prog.filter(p=>!(p.l===l&&p.a==='Distribución'&&!/RESTRING/i.test(p.m||'')))});
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
- let srv=null;try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
+ let srv=null;try{const r={ok:true,lista:await cvaDia(S.fecha,4000)};if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
  window._lastAct=srv?String(srv.act||''):'';if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&!SPLIT()&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
 const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
 function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
