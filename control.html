@@ -275,8 +275,15 @@ function catOf(l){const p=isProg(l),tg=tagOf(l);if(tg)return tg;if(S.ok.has(l))r
 function cvaDia(f,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{});const hoy=hoyStr(new Date());const age=maxAge!=null?maxAge:(aFecha(f)<aFecha(hoy)?300000:20000);
  const c=C[f];if(c&&Date.now()-c.t<age)return Promise.resolve(c.r);if(P[f])return P[f];
  P[f]=PA.api({a:'cvaLista',fecha:f},30000).then(r=>{const l=(r&&r.ok?r.lista:[])||[];C[f]={t:Date.now(),r:l};delete P[f];return l}).catch(e=>{delete P[f];return c?c.r:[]});return P[f]}
+async function cvaDias(fs,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{}),hoy=hoyStr(new Date());
+ const fresh=f=>{const c=C[f];const age=maxAge!=null?maxAge:(aFecha(f)<aFecha(hoy)?300000:20000);return c&&Date.now()-c.t<age};
+ const pend=Object.values(P);if(pend.length)await Promise.all(pend).catch(()=>{});
+ const miss=fs.filter(f=>!fresh(f));
+ if(miss.length){const key='M'+miss.join(',');if(!P[key])P[key]=PA.api({a:'cvaLista',fecha:miss[0],fechas:miss},60000).then(r=>{if(r&&r.ok){const g={};miss.forEach(f=>g[f]=[]);(r.lista||[]).forEach(x=>{const f=x.f||(x.datos&&x.datos.fecha);if(g[f])g[f].push(x)});miss.forEach(f=>C[f]={t:Date.now(),r:g[f]})}}).catch(()=>{}).finally(()=>{delete P[key]});await P[key]}
+ const out={};fs.forEach(f=>out[f]=(C[f]&&C[f].r)||[]);return out}
+const RANGO=()=>{const b=aFecha(S.fecha);return Array.from({length:31},(_,i)=>hoyStr(new Date(b.getFullYear(),b.getMonth(),b.getDate()-i)))};
 async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);const fs=[1,2,3,4,5,6].map(k=>hoyStr(new Date(base.getFullYear(),base.getMonth(),base.getDate()-k)));
- const R=await Promise.all(fs.map(f=>cvaDia(f)));R.forEach(L=>L.forEach(x=>{const dt=x.datos;if(dt&&dt.casa===S.casa&&dt.lamp)Object.entries(dt.lamp).forEach(([c,v])=>{if(v&&LASTLAMP[c]===undefined)LASTLAMP[c]=v})}));
+ const DD=await cvaDias(RANGO());const R=fs.map(f=>DD[f]||[]);R.forEach(L=>L.forEach(x=>{const dt=x.datos;if(dt&&dt.casa===S.casa&&dt.lamp)Object.entries(dt.lamp).forEach(([c,v])=>{if(v&&LASTLAMP[c]===undefined)LASTLAMP[c]=v})}));
  if(S.tab==='LAMP'&&S.fase===1&&!S.enviado)vLamp()}
 let HIST=[];
 function beep(ok=true){try{const C=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();o.frequency.value=ok?880:300;o.connect(g);g.connect(C.destination);g.gain.value=.08;o.start();o.stop(C.currentTime+(ok?.12:.25))}catch(e){}}
@@ -458,7 +465,7 @@ function turnosProx(){const out=[],d0=new Date(),h=d0.getHours();
 const kTurno=o=>o.fecha+'|'+o.g+'|'+o.turno;
 let ADM={sel:null,lista:null};
 async function admCargar(){const fs=[...new Set(turnosProx().map(o=>o.fecha))];const L=[];
- const RR=await Promise.all(fs.map(f=>cvaDia(f,10000)));RR.forEach(l=>l.forEach(x=>x.datos&&L.push(x.datos)));
+ const DA=await cvaDias(fs,10000);const RR=fs.map(f=>DA[f]||[]);RR.forEach(l=>l.forEach(x=>x.datos&&L.push(x.datos)));
  ADM.lista=L;if(S.tab==='ADM')vAdm()}
 function admRegs(){const L=(ADM.lista||[]).slice(),cur=reg();const i=L.findIndex(r=>[r.fecha,r.guardia,r.turno,r.casa].join('|')===clave());if(i>=0)L[i]=cur;else L.push(cur);return L}
 async function admGuardar(o,casa,fn){
@@ -496,7 +503,7 @@ function vAdmReal(){
  if(ADM.lista===null)admCargar()}
 /* ---------- BIENESTAR ---------- */
 async function recibidos(){const hoy=new Date(),fs=[0,1,2].map(k=>hoyStr(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-k)));let L=[];
- const RR=await Promise.all(fs.map(f=>cvaDia(f,15000)));RR.forEach(l=>{L=L.concat(l.map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))});
+ const D3=await cvaDias(fs,15000);const RR=fs.map(f=>D3[f]);RR.forEach(l=>{L=L.concat(l.map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))});
  const k=d=>[d.fecha,d.guardia,d.turno,d.casa].join('|');const U={};L.forEach(d=>{if(!U[k(d)]||String(d.act)>String(U[k(d)].act))U[k(d)]=d});
  return Object.values(U).sort((a,b)=>(aFecha(b.fecha)-aFecha(a.fecha))||String(b.hora||'').localeCompare(String(a.hora||'')))}
 async function irA(f,g,t,c){const cc=c!==S.casa;S.fecha=f;S.g=g;S.turno=t;S.casa=c;if(cc)await cargarBase();cargarGuardia();ctxReal();render();await restaurar()}
@@ -526,8 +533,7 @@ function vBS(){if(REAL&&S.enviado)return vBSReal();
 let HREC=[],HREC_K='';
 async function cargarHist(){const k=S.casa+'|'+S.fecha;if(HREC_K===k&&HREC.length)return;const base=aFecha(S.fecha),C=(PA.__cvaH=PA.__cvaH||{}),now=Date.now(),fs=[];
  for(let i=0;i<=30;i++){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-i);fs.push(hoyStr(d))}
- const get=async f=>(await cvaDia(f)).map(x=>x.datos).filter(Boolean);
- let L=[];for(let i=0;i<fs.length;i+=16){const part=await Promise.all(fs.slice(i,i+16).map(get));part.forEach(x=>L=L.concat(x))}
+ const DD=await cvaDias(fs);let L=[];fs.forEach(f=>{L=L.concat((DD[f]||[]).map(x=>x.datos).filter(Boolean))});
  HREC=L.filter(d=>d.casa===S.casa&&d.estado==='enviado');HREC_K=k}
 const ordT=d=>aFecha(d.fecha).getTime()+(d.turno==='N'?1:0);
 const recAus=(d,l)=>Array.isArray(d.aus)?d.aus.map(Number).includes(l):!!(d.bs&&d.bs[l]);
