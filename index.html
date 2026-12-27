@@ -865,7 +865,7 @@ const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 const fdate=s=>{const [d,m,y]=s.split('/');return new Date(+y,+m-1,+d)};
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const tit=s=>(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace(/\bDe La\b/g,'De la');
-const ini=n=>{const t=n.split(' ');return (t[0][0]+(t[2]?t[2][0]:t[1][0])).toUpperCase()};
+const ini=n=>{const t=String(n||'').trim().split(/\s+/).filter(Boolean);if(!t.length)return '··';return ((t[0][0]||'')+((t[2]||t[1]||t[0])[t[1]||t[2]?0:1]||'')).toUpperCase()};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const REG=[]; let CONF={};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
