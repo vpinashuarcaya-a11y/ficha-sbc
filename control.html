@@ -158,6 +158,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .as-h{align-items:end}.as-days em{display:flex;flex-direction:column;align-items:center;font-size:10.5px;line-height:1.15;color:#334155;text-transform:none;border-radius:4px;padding:1px 0}.as-days em i{font-style:normal;font-size:9.5px;color:#1F4B99;font-weight:800;height:11px;align-self:flex-start;white-space:nowrap}.as-days em s{text-decoration:none;color:#94A3B8;font-size:9.5px;font-weight:600}.as-days em b{font-weight:800;font-size:11px}.as-days em.hoy{background:#0F2A4A;color:#fff}.as-days em.hoy s{color:#CBD5E1}.as-days em.m1{box-shadow:inset 2px 0 0 #1F4B99}
 .as-st b:last-child{outline:2px solid #0F2A4A;outline-offset:1px}
 .tr-box{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(90deg,#ECFDF5,#F0F9FF);border:1px solid #A7F3D0;border-left:6px solid #16A34A;border-radius:16px;padding:14px 18px;margin-bottom:14px}.tr-box b{font-size:15px;color:#0F2A4A}.pd-box{background:linear-gradient(90deg,#EFF6FF,#F5F3FF);border-color:#BFDBFE;border-left-color:#2563EB}.tr-act{display:flex;gap:8px;align-items:center}.tr-act .sel{min-width:170px}
+.sp-fr{height:auto;min-height:560px}body.emb{overflow:hidden}
+.bs-it{padding:12px 14px!important;margin-bottom:8px!important}.bs-it .ih{margin-bottom:6px}.bs-it .two{gap:10px}.bs-it .lbl{margin-top:6px}
+.bs-det{margin-top:8px;font-size:12.5px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:6px 10px}.bs-det summary{cursor:pointer;color:#334155}.bs-det[open] summary{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -262,7 +265,7 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
  S.ok.forEach(l=>{S.prog=S.prog.filter(p=>!(p.l===l&&p.a==='Distribución'&&!/RESTRING/i.test(p.m||'')))});
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
- let srv=null;try{const r={ok:true,lista:await cvaDia(S.fecha,4000)};if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
+ let srv=null;try{const r={ok:true,lista:await cvaDia(S.fecha,8000)};if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
  window._lastAct=srv?String(srv.act||''):'';if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&!SPLIT()&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
 const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
 function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
@@ -309,7 +312,7 @@ async function cvaDias(fs,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP
  const fresh=f=>{const c=C[f];const age=maxAge!=null?maxAge:(aFecha(f)<aFecha(hoy)?300000:20000);return c&&Date.now()-c.t<age};
  const pend=Object.values(P);if(pend.length)await Promise.all(pend).catch(()=>{});
  const miss=fs.filter(f=>!fresh(f));
- if(miss.length){const key='M'+miss.join(',');if(!P[key])P[key]=PA.api({a:'cvaLista',fecha:miss[0],fechas:miss},60000).then(r=>{if(r&&r.ok){const g={};miss.forEach(f=>g[f]=[]);(r.lista||[]).forEach(x=>{const f=x.f||(x.datos&&x.datos.fecha);if(g[f])g[f].push(x)});miss.forEach(f=>C[f]={t:Date.now(),r:g[f]})}}).catch(()=>{}).finally(()=>{delete P[key]});await P[key]}
+ if(miss.length){const key='M'+miss.join(',');if(!P[key])P[key]=PA.api({a:'cvaLista',fecha:miss[0],fechas:miss},60000).then(r=>{if(r&&r.ok){const g={};miss.forEach(f=>g[f]=[]);(r.lista||[]).forEach(x=>{const f=x.f||(x.datos&&x.datos.fecha);if(g[f])g[f].push(x)});miss.forEach(f=>C[f]={t:Date.now(),r:g[f]})}}).catch(()=>{}).finally(()=>{delete P[key];miss.forEach(f=>{if(P[f]&&P[f].__k===key)delete P[f]})});miss.forEach(f=>{if(!P[f]){const q=P[key].then(()=>(C[f]&&C[f].r)||[]);q.__k=key;P[f]=q}});await P[key]}
  const out={};fs.forEach(f=>out[f]=(C[f]&&C[f].r)||[]);return out}
 const RANGO=()=>{const b=aFecha(S.fecha);return Array.from({length:31},(_,i)=>hoyStr(new Date(b.getFullYear(),b.getMonth(),b.getDate()-i)))};
 async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);const fs=[1,2,3,4,5,6].map(k=>hoyStr(new Date(base.getFullYear(),base.getMonth(),base.getDate()-k)));
@@ -611,8 +614,8 @@ function vBSReal0(){
  <div class="two"><div><div class="lbl">Motivo verificado</div><select class="sel" data-f="mot|${l}">${BSM.map(([x])=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></div>
  ${MULTI(m)?`<div><div class="lbl">¿Hasta cuándo? *</div><input type="date" class="sel" data-f="hastaI|${l}" value="${esc(toISO(b.hasta||''))}"></div>`:NEED_AUT.includes(m)?`<div><div class="lbl">¿Quién lo autorizó? *</div><select class="sel" data-f="aut|${l}"><option value="">Elegir…</option>${AUT.map(x=>`<option ${x===b.aut?'selected':''}>${x}</option>`).join('')}</select></div>`:'<div></div>'}</div>
  ${MULTI(m)&&NEED_AUT.includes(m)?`<div class="two"><div><div class="lbl">¿Quién lo autorizó? *</div><select class="sel" data-f="aut|${l}"><option value="">Elegir…</option>${AUT.map(x=>`<option ${x===b.aut?'selected':''}>${x}</option>`).join('')}</select></div><div></div></div>`:''}
- <div class="lbl">¿Cómo lo verificaste?</div><div class="chips">${SEG.map(x=>`<button class="ch ${x===(b.seg||'Llamada')?'on':''}" data-c="seg|${l}|${x}">${x}</button>`).join('')}</div>
- <div class="lbl">Evidencia</div><div class="chips">${EVI.map(x=>`<button class="ch ${x===(b.ev||'Sin evidencia')?'on':''}" data-c="ev|${l}|${x}">${x}</button>`).join('')}</div>
+ <details class="bs-det" ${window.__bsdet&&window.__bsdet[l]?'open':''} data-det="${l}"><summary>Verificación: <b>${esc(b.seg||'Llamada')}</b> · Evidencia: <b>${esc(b.ev||'Sin evidencia')}</b> <span class="mu">(cambiar)</span></summary><div class="lbl">¿Cómo lo verificaste?</div><div class="chips">${SEG.map(x=>`<button class="ch ${x===(b.seg||'Llamada')?'on':''}" data-c="seg|${l}|${x}">${x}</button>`).join('')}</div>
+ <div class="lbl">Evidencia</div><div class="chips">${EVI.map(x=>`<button class="ch ${x===(b.ev||'Sin evidencia')?'on':''}" data-c="ev|${l}|${x}">${x}</button>`).join('')}</div></details>
  ${MULTI(m)?'<p class="sm mu" style="margin:8px 0 0">Al validar, el lamparero lo verá automáticamente con este motivo en sus próximas guardias hasta la fecha que pongas.</p>':''}
  <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" data-ok="${l}">✔ Validar</button><span class="sm" id="er${l}" style="color:var(--r)"></span></div>`}</div>`};
  const cel=l=>{const p=isProg(l),tg=tagTxt(l),falta=P.includes(l);return `<div class="dz-cel${tg?' tg':''}${falta?' bs-falta':''}" data-vd="${l}" style="${falta?'background:#fff;color:#991B1B;border-color:#DC2626':cellSty(l)}"><b>${S.ok.has(l)?'✓ ':''}${l}</b><small>${esc((W[l]||'').split(' ').slice(0,2).join(' '))}</small><span class="dz-f">${lp(l)?`<em>💡${esc(lp(l))}</em>`:''}${falta?'<u>FALTÓ</u>':tg?`<u>${tg==='Restringido'?'RESTR.':tg}</u>`:S.ok.has(l)&&S.t&&S.t[l]?`<u>${esc(S.t[l])}</u>`:p&&!S.ok.has(l)?`<u>${esc(p.c||p.m)}</u>`:''}</span></div>`};
@@ -629,6 +632,7 @@ function vBSReal0(){
  <details class="card" open><summary style="cursor:pointer;font-weight:800">🔦 Todo lo que marcó el lamparero (${LAMPS.length})</summary><div class="dz-leg" style="margin:10px 0"><span class="dz-lg"><i style="background:#16A34A;border-color:#15803D"></i>Recogió <b>${okN}</b></span><span class="dz-lg"><i style="background:#fff;border-color:#DC2626"></i>Faltó <b>${P.length}</b></span>${CATS.filter(c=>!['ok','pend'].includes(c[0])&&LAMPS.some(l=>catOf(l)===c[0]&&!S.ok.has(l)&&!P.includes(l))).map(c=>`<span class="dz-lg"><i style="background:${c[2]};border-color:${c[4]}"></i>${c[1]}</span>`).join('')}</div><div class="dz-cells">${LAMPS.map(cel).join('')}</div><p class="sm mu" style="margin-top:8px">Toca un cuadro para ver los datos del trabajador.</p></details>`;
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render()});
  $('#bs-rf2').onclick=async()=>{$('#bs-rf2').textContent='⏳';await cargarBase();cargarGuardia(true);await restaurar()};
+ document.querySelectorAll('[data-det]').forEach(d=>d.ontoggle=()=>{(window.__bsdet=window.__bsdet||{})[d.dataset.det]=d.open});
  const set=(l,k,val)=>{S.bs[l]=S.bs[l]||{};S.bs[l][k]=val;guardar()};
  document.querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{const[k,l]=e.dataset.f.split('|');if(k==='hastaI'){set(+l,'hasta',toDMY(e.value));return}set(+l,k,e.value);if(k==='mot'&&!NEED_AUT.includes(e.value))delete S.bs[+l].aut;render()});
  document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const[k,l,val]=e.dataset.c.split('|');set(+l,k,val);render()});
@@ -643,14 +647,15 @@ function vBSReal0(){
  bindFormMov(null,()=>render())}
 
 setInterval(async()=>{try{if(!REAL||SPLIT()||document.hidden)return;if(!(S.tab==='BS'||S.tab==='REP'))return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
- const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);const d=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(z=>z&&[z.fecha,z.guardia,z.turno,z.casa].join('|')===clave()).pop();
- if(d&&String(d.act||'')!==window._lastAct){window._lastAct=String(d.act||'');await restaurar()}else if(!S.enviado&&document.getElementById('bs-rec'))pintaRecibidos()}catch(e){}},30000);
+ const r={ok:true,lista:await cvaDia(S.fecha,7000)};const d=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(z=>z&&[z.fecha,z.guardia,z.turno,z.casa].join('|')===clave()).pop();
+ if(d&&String(d.act||'')!==window._lastAct){window._lastAct=String(d.act||'');await restaurar()}else if(!S.enviado&&document.getElementById('bs-rec'))pintaRecibidos()}catch(e){}},10000);
 const SPLIT=()=>REAL&&!EMB&&(ROL==='bienestar'||ROL==='admin'||ROL==='administracion')&&(S.tab==='BS'||S.tab==='REP');
 function vSplit(){const key=[S.tab,S.fecha,S.g,S.turno].join('|'),rep=S.tab==='REP';
  if(window._spk===key&&document.getElementById('sp-grid')){if(rep)aplicarRV();return}window._spk=key;
  const q=c=>`control.html?embed=1&casa=${c}&tab=${S.tab}&f=${encodeURIComponent(S.fecha)}&g=${S.g}&t=${S.turno}&v=${Date.now()}`;
  const cols=[['Julcani','Casa Estela (Julcani)'],['Acchilla','Casa Acchilla']].map(([c,t])=>`<section class="sp-col" data-casa="${c}"><div class="sp-h"><span>🏠 ${t}</span><small>${S.fecha} · ${S.turno==='N'?'Noche':'Día'} · Guardia ${S.g}</small></div><iframe class="sp-fr" src="${q(c)}" title="${t}"></iframe></section>`).join('');
  $('#app').innerHTML=`${rep?`<div class="rg-tabs"><button data-rv="gen">📊 Reporte general<small>Estela + Acchilla</small></button><button data-rv="Julcani">🏠 Casa Estela<small>reporte detallado</small></button><button data-rv="Acchilla">🏠 Casa Acchilla<small>reporte detallado</small></button></div><div id="rg-gen"></div>`:''}<div class="sp-grid" id="sp-grid">${cols}</div>`;
+ if(!window.__spH)window.__spH=setInterval(()=>{document.querySelectorAll('.sp-fr').forEach(f=>{try{const d=f.contentDocument;if(!d||!d.body)return;const h=Math.max(560,d.body.scrollHeight+24);if(Math.abs(f.offsetHeight-h)>8)f.style.height=h+'px'}catch(e){}})},700);
  if(rep){window._rv=window._rv||'gen';document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{window._rv=b.dataset.rv;aplicarRV()});aplicarRV()}}
 function aplicarRV(){const v=window._rv||'gen',g=document.getElementById('rg-gen'),grid=document.getElementById('sp-grid');if(!g||!grid)return;
  document.querySelectorAll('[data-rv]').forEach(b=>b.classList.toggle('on',b.dataset.rv===v));
@@ -1152,12 +1157,12 @@ function vRep(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
 const TABS={lampara:['LAMP'],bienestar:['BS','BSM','PER','ASIS','REP'],administracion:['ADM','PER','ASIS','REP']};
 if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...T.filter(x=>al.includes(x[0])));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
-if(REAL&&EMB){document.body.classList.add('emb');S.casa=QP.get('casa')||'Julcani';S.fecha=QP.get('f')||hoyStr(new Date());S.g=QP.get('g')||'A';S.turno=QP.get('t')||'N';S.tab=QP.get('tab')||'BS';$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando…</h2></div>';(async()=>{try{cvaDia(S.fecha,4000);cvaDias(RANGO())}catch(e){}try{await cargarBase()}catch(e){}try{cargarGuardia();ctxReal();render()}catch(e){}try{await restaurar()}catch(e){}try{render()}catch(e){}})()}
+if(REAL&&EMB){try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('cm-modal')){const fr=window.frameElement,pw=window.parent;if(!fr||!pw)return;const top=Math.max(0,-fr.getBoundingClientRect().top);n.style.position='absolute';n.style.inset='auto';n.style.left='0';n.style.right='0';n.style.top=top+'px';n.style.height=Math.min(pw.innerHeight,document.body.scrollHeight)+'px'}}))).observe(document.body,{childList:true})}catch(e){}document.body.classList.add('emb');S.casa=QP.get('casa')||'Julcani';S.fecha=QP.get('f')||hoyStr(new Date());S.g=QP.get('g')||'A';S.turno=QP.get('t')||'N';S.tab=QP.get('tab')||'BS';$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando…</h2></div>';(async()=>{try{cvaDias([S.fecha,'BASE'],8000).then(()=>cvaDias(RANGO())).catch(()=>{})}catch(e){}try{await cargarBase()}catch(e){}try{cargarGuardia();ctxReal();render()}catch(e){}try{await restaurar()}catch(e){}try{render()}catch(e){}})()}
 else if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa=(()=>{try{return /ACCHILLA/i.test(String(PA.eval('USER&&USER.dni')||''))?'Acchilla':'Julcani'}catch(e){return'Julcani'}})();[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();
- (async()=>{try{cvaDia(S.fecha,4000)}catch(e){}await cargarBase();cargarGuardia();render();
+ (async()=>{try{const d0=aFecha(S.fecha),pv=S.turno==='D'?hoyStr(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-1)):S.fecha;cvaDias([...new Set([S.fecha,'BASE',pv])],0)}catch(e){}await cargarBase();cargarGuardia();render();
   if(ROL==='bienestar'){try{const L=await recibidos();const x=L.find(z=>z.casa===S.casa&&!Object.values(z.bs||{}).filter(b=>b&&b.ok).length)||L.find(z=>z.casa===S.casa)||L[0];if(x){await irA(x.fecha,x.guardia,x.turno,x.casa);return}}catch(e){}} // si quedó un ingreso sin enviar del turno anterior, abrirlo primero
   if(ROL==='lampara'||ROL==='admin'){try{const d0=aFecha(S.fecha),prev=S.turno==='D'?[hoyStr(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-1)),'N']:[S.fecha,'D'];
-   const r=await PA.api({a:'cvaLista',fecha:prev[0]},30000);const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).find(z=>z&&z.casa===S.casa&&z.turno===prev[1]&&z.estado!=='enviado'&&(z.ok||[]).length);
+   const r={ok:true,lista:await cvaDia(prev[0],60000)};const x=(r&&r.ok?r.lista:[]).map(z=>z.datos).find(z=>z&&z.casa===S.casa&&z.turno===prev[1]&&z.estado!=='enviado'&&(z.ok||[]).length);
    if(x){S.fecha=x.fecha;S.turno=x.turno;S.g=x.guardia;cargarGuardia();ctxReal();MSG=`<div class="c p-b" style="display:block"><b>Se abrió el ingreso del turno anterior (${x.fecha} · ${x.turno==='N'?'noche':'día'} · Guardia ${x.guardia})</b> porque todavía no se envió. Termínalo y envíalo; luego cambia arriba al turno de hoy.</div>`}}catch(e){}}
   restaurar()})()}else render();
 </script>
