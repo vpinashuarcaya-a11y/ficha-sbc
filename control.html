@@ -161,6 +161,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 .sp-fr{height:auto;min-height:560px}body.emb{overflow:hidden}
 .bs-it{padding:12px 14px!important;margin-bottom:8px!important}.bs-it .ih{margin-bottom:6px}.bs-it .two{gap:10px}.bs-it .lbl{margin-top:6px}
 .bs-det{margin-top:8px;font-size:12.5px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:6px 10px}.bs-det summary{cursor:pointer;color:#334155}.bs-det[open] summary{margin-bottom:4px}
+.gu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gu-col{background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden}
+.gu-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#0F2A4A;color:#fff}.gu-h b{font-size:17px}.gu-h small{display:block;font-size:11.5px;opacity:.85}.gu-t{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.gu-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid #EEF2F7;cursor:pointer}.gu-r:hover{background:#F8FAFF}.gu-c{font-size:15px;color:#0F2A4A}
+.gu-n span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gu-n small{display:block;font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gu-ok{font-size:11px;font-weight:700;color:#166534;background:#DCFCE7;border-radius:999px;padding:3px 8px}
+.gu-r .mv-chip{font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1000px){.gu-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -191,7 +197,7 @@ const EVI=['Sin evidencia','Hoja de movimiento','Certificado médico','Mensaje d
 const PROGM=['Capacitación ISEM','Citación de Psicología','Manifestación de seguridad','Personal solicitado','Otro'];
 const GROUP={F:['No avisaron','#C0362C'],DM:['Salud (descanso o atención médica)','#2459B3'],PER:['Permisos y licencias','#B7791F'],LS:['Licencia sindical','#7B61FF'],VAC:['Vacaciones','#8C96A8'],SUB:['Subsidio','#8C96A8'],EMO:['Examen médico','#0E9F8E'],REN:['Renuncia','#3A3F4B'],SUSP:['Suspendido','#6B4E16'],OT:['Pasó a otro turno','#8C96A8']};
 const S={tab:'LAMP',ok:new Set(),fase:1,mot:{},enviado:false,hora:'',bs:{},prog:[{l:163,m:'Capacitación ISEM',a:'Administración'},{l:190,m:'Capacitación ISEM',a:'Administración'},{l:342,m:'Capacitación ISEM',a:'Administración'},{l:413,m:'Capacitación ISEM',a:'Administración'}]};
-const T=[['LAMP','🔦','Lamparero','Casa de lámparas'],['ADM','🗓','Administración','Programar personal'],['BS','✅','Bienestar Social','Validar ausentismo'],['BSM','🩺','Descansos y subsidios','Bienestar Social'],['PER','👥','Personal','Estado y asistencia'],['ASIS','📈','Asistencia','Ranking y récord'],['REP','📊','Reporte','Tablero del día']];
+const T=[['LAMP','🔦','Lamparero','Casa de lámparas'],['GU','👥','Guardias A·B·C','Personal de la casa'],['ADM','🗓','Administración','Programar personal'],['BS','✅','Bienestar Social','Validar ausentismo'],['BSM','🩺','Descansos y subsidios','Bienestar Social'],['PER','👥','Personal','Estado y asistencia'],['ASIS','📈','Asistencia','Ranking y récord'],['REP','📊','Reporte','Tablero del día']];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ini=n=>n.split(' ').slice(0,2).map(x=>x[0]).join('');
 const overr=l=>{try{const e=BASEO.est[l];return !!(e&&e.f===S.fecha&&estVig(e))}catch(x){return false}};
@@ -220,8 +226,7 @@ function guardiaTurno(){const d=new Date(),h=d.getHours(),k=h>=5&&h<15?'TD':'TN'
 /* ---------- BASE de la casa de lámparas (correcciones del lamparero con historial) ---------- */
 let BASEO={excl:{},est:{},log:[]},EXCL=[];
 const OPTL=[['','✅ Debe entrar'],['Vacaciones','🏖 Vacaciones'],['Descanso médico','🩺 Descanso médico'],['Subsidio','🏥 Subsidio'],['Licencia sindical','🤝 Licencia sindical'],['Permiso','📝 Permiso'],['Capacitación ISEM','🎓 Capacitación ISEM'],['Restringido','⚠ Restringido'],['Lamparero (superficie)','🔦 Lamparero / superficie'],['X:Días libres / otra guardia','🔁 Días libres / otra guardia'],['X:Supervisor','👷 Supervisor (va aparte)'],['X:Cesado','⛔ Cesado'],['X:No existe en casa de lámparas','❌ No existe en casa de lámparas']];
-async function cargarBase(){const pm=cargarMovs().catch(()=>{});try{const L0=await cvaDia('BASE',30000);const x=L0.map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[]}catch(e){}await pm}
-async function guardarBase(){try{await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa:S.casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000);try{delete PA.__cvaH['BASE']}catch(x){}}catch(e){}}
+async function cargarBase(){const pm=cargarMovs().catch(()=>{});try{const L0=await cvaDia('BASE',30000);const x=L0.map(z=>z.datos).filter(z=>z&&z.casa===S.casa).pop();BASEO=(x&&x.base)||{excl:{},est:{},log:[]};BASEO.excl=BASEO.excl||{};BASEO.est=BASEO.est||{};BASEO.log=BASEO.log||[];SNAPB=JSON.parse(JSON.stringify(BASEO))}catch(e){}await pm}
 const esLampa=w=>/^LAMP/i.test(String((w.ds||{}).et||''))||/LAMPARA/i.test(String(w.lu||''));
 const esSup=w=>/SUPERVISOR|JEFE/i.test(w.c||'')||String((w.ds||{}).lb||'').toUpperCase()==='SUP';
 const estVig=e=>e&&(!e.hasta||aFecha(S.fecha)<=aFecha(e.hasta))&&(!e.desde||aFecha(S.fecha)>aFecha(e.desde))&&(!e.ini||aFecha(S.fecha)>=aFecha(e.ini));
@@ -257,8 +262,37 @@ function cargarGuardia(keep){
 }
 const clave=()=>[S.fecha,S.g,S.turno,S.casa].join('|');
 function reg(estado){return{fecha:S.fecha,guardia:S.g,turno:S.turno,casa:S.casa,estado:estado||(S.enviado?'enviado':'borrador'),hora:S.hora,fase:S.fase,ok:[...S.ok],aus:(()=>{try{return pend()}catch(e){return[]}})(),t:S.t||{},mot:S.mot,extra:S.extra||[],nuevos:S.nuevos||{},lamp:S.lamp||{},prog:S.prog.filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero'&&p.a!=='Mov'),bs:S.bs,act:new Date().toISOString()}}
+/* ---------- VARIOS EQUIPOS A LA VEZ: unir cambios en vez de pisarlos ---------- */
+let SNAP=null,SNAPB=null,SAVING=false,RESYNC=false;
+const jx=v=>JSON.stringify(v===undefined?null:v);
+function m3obj(b,l,s){b=b||{};l=l||{};s=s||{};const o=Object.assign({},s);new Set([...Object.keys(b),...Object.keys(l)]).forEach(k=>{if(jx(l[k])!==jx(b[k])){if(l[k]===undefined)delete o[k];else o[k]=l[k]}});return o}
+function m3set(b,l,s){b=new Set((b||[]).map(String));l=new Set((l||[]).map(String));const o=new Set((s||[]).map(String));l.forEach(x=>{if(!b.has(x))o.add(x)});b.forEach(x=>{if(!l.has(x))o.delete(x)});return[...o]}
+function merge3(b,l,s){if(!s)return l;b=b||{};const o=Object.assign({},s,{fecha:l.fecha,guardia:l.guardia,turno:l.turno,casa:l.casa});
+ o.ok=m3set(b.ok,l.ok,s.ok).map(Number);o.extra=m3set(b.extra,l.extra,s.extra).map(Number);
+ ['mot','lamp','t','nuevos','bs'].forEach(k=>o[k]=m3obj(b[k],l[k],s[k]));
+ const pk=a=>Object.fromEntries((a||[]).map(p=>[p.l+'|'+(p.a||''),p]));o.prog=Object.values(m3obj(pk(b.prog),pk(l.prog),pk(s.prog)));
+ ['hora','fase'].forEach(k=>{if(jx(l[k])!==jx(b[k]))o[k]=l[k]});o.estado=(l.estado==='enviado'||s.estado==='enviado')?'enviado':l.estado;return o}
+const otroCambio=(b,s)=>!!(s&&(!b||String(s.act||'')!==String(b.act||'')));
+async function sincronizar(){if(SAVING){RESYNC=true;return}SAVING=true;const k=clave();
+ try{const r=await PA.api({a:'cvaLista',fecha:S.fecha},30000);if(k!==clave())return;const srv=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null;
+  const loc=reg();const otro=otroCambio(SNAP,srv);let fin=loc;
+  if(otro){const mg=merge3(SNAP,loc,srv);const antes=jx([loc.ok,loc.mot,loc.lamp,loc.bs,loc.prog]);aplicar(mg);fin=reg();if(jx([fin.ok,fin.mot,fin.lamp,fin.bs,fin.prog])!==antes){toast('🔄 Se sumaron cambios hechos desde otro equipo en este mismo turno');const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))&&!document.querySelector('.cm-modal'))render()}}
+  const w=await PA.api({a:'cvaGuardar',reg:fin},30000);try{delete PA.__cvaH[S.fecha]}catch(e){}
+  if(w&&w.ok){SNAP=fin;window._lastAct=String(fin.act||'');try{localStorage.setItem('cva|'+k,JSON.stringify(fin))}catch(e){}SYNC='☁ Guardado '+new Date().toTimeString().slice(0,5)}else SYNC='⚠ No se guardó en el servidor (queda en este equipo)'}
+ catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}finally{SAVING=false;pintaSync();if(RESYNC){RESYNC=false;setTimeout(sincronizar,300)}}}
+async function guardarBase(){const casa=S.casa;try{const L=await PA.api({a:'cvaLista',fecha:'BASE'},30000);const x=(L&&L.ok?L.lista:[]).map(z=>z.datos).filter(z=>z&&z.casa===casa).pop();const sb=(x&&x.base)||null;
+  let B=BASEO;if(sb&&jx(sb)!==jx(SNAPB)){const b=SNAPB||{};B={excl:m3obj(b.excl,BASEO.excl,sb.excl),est:m3obj(b.est,BASEO.est,sb.est),incl:m3obj(b.incl,BASEO.incl,sb.incl)};
+   const ids=new Set();B.log=[...(sb.log||[]),...(BASEO.log||[])].filter(e=>{const i=String(e.id||'')+'|'+e.l;if(ids.has(i))return false;ids.add(i);return true}).sort((a,b)=>(+a.id||0)-(+b.id||0)).slice(-400);
+   const cambio=jx([B.excl,B.est,B.incl])!==jx([BASEO.excl,BASEO.est,BASEO.incl||{}]);BASEO=B;if(cambio){toast('🔄 Se sumaron cambios de la lista hechos desde otro equipo');cargarGuardia(true);const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))&&!document.querySelector('.cm-modal'))render()}}
+  if(casa!==S.casa)return;const w=await PA.api({a:'cvaGuardar',reg:{fecha:'BASE',guardia:'*',turno:'*',casa,estado:'base',base:BASEO,act:new Date().toISOString()}},30000);if(w&&w.ok)SNAPB=JSON.parse(JSON.stringify(BASEO));try{delete PA.__cvaH['BASE']}catch(x){}}catch(e){}}
+/* avisos para Administración y Bienestar cuando otra persona registra o cambia algo */
+let MOVSIG=null;const MIOS=new Set();
+setInterval(async()=>{try{if(!REAL||document.hidden||!['ADM','BSM','PER'].includes(S.tab))return;const antes=new Map(MOVS.map(m=>[m.id,String(m.act||'')]));await cargarMovs(true);
+ const nuevos=MOVS.filter(m=>antes.get(m.id)!==String(m.act||'')&&!MIOS.has(m.id+'|'+m.act));if(MOVSIG===null){MOVSIG=1;return}
+ if(nuevos.length){const m=nuevos[nuevos.length-1];toast(`🔔 ${esc(m.regPor||'Otra persona')} ${antes.has(m.id)?'cambió':'registró'}: ${m.l} · ${String(titC(m.n||'')).split(' ').slice(0,2).join(' ')} — ${m.m}${nuevos.length>1?' (+'+(nuevos.length-1)+' más)':''}`);
+  const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))&&!document.querySelector('.cm-modal')){PER.cargado=0;render()}}}catch(e){}},20000);
 function guardar(){if(!REAL)return;try{localStorage.setItem('cva|'+clave(),JSON.stringify(reg()))}catch(e){}
- clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(async()=>{try{const r=await PA.api({a:'cvaGuardar',reg:reg()},30000);try{delete PA.__cvaH[S.fecha]}catch(e){}SYNC=r&&r.ok?'☁ Guardado '+new Date().toTimeString().slice(0,5):'⚠ No se guardó en el servidor (queda en este equipo)'}catch(e){SYNC='⚠ Sin señal: queda guardado en este equipo'}pintaSync()},1200)}
+ clearTimeout(SAVE_T);SYNC='⏳ Guardando…';pintaSync();SAVE_T=setTimeout(sincronizar,1200)}
 function pintaSync(){const e=document.getElementById('sync');if(e)e.textContent=SYNC}
 function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mot||{};S.extra=r.extra||[];S.t=r.t||{};S.lamp=r.lamp||{};S.nuevos=r.nuevos||{};Object.entries(S.nuevos).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});S.bs=r.bs||{};(r.prog||[]).forEach(p=>{S.prog=S.prog.filter(x=>!(x.l==p.l&&(x.a==='Distribución'||x.a==='Mov'||(x.a==='Lamparero'&&!overr(+p.l)))));if(!S.prog.find(x=>x.l==p.l&&x.a!=='Lamparero'))S.prog.push(p)});
  (S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia';}});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
@@ -266,7 +300,7 @@ function aplicar(r){if(!r)return;S.ok=new Set((r.ok||[]).map(Number));S.mot=r.mo
  S.enviado=r.estado==='enviado';S.hora=r.hora||'';S.fase=r.fase||(S.enviado||Object.keys(S.mot).length?2:1)}
 async function restaurar(){const k=clave();let loc=null;try{loc=JSON.parse(localStorage.getItem('cva|'+k)||'null')}catch(e){}
  let srv=null;try{const r={ok:true,lista:await cvaDia(S.fecha,8000)};if(r&&r.ok)srv=(r.lista||[]).map(x=>x.datos).filter(d=>d&&[d.fecha,d.guardia,d.turno,d.casa].join('|')===k).pop()||null}catch(e){}
- window._lastAct=srv?String(srv.act||''):'';if(k!==clave())return;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&!SPLIT()&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
+ window._lastAct=srv?String(srv.act||''):'';if(k!==clave())return;SNAP=srv?JSON.parse(JSON.stringify(srv)):null;const r=[loc,srv].filter(Boolean).sort((a,b)=>String(b.act).localeCompare(String(a.act)))[0];if(r&&srv&&r!==srv){r.prog=srv.prog||r.prog;r.lamp=Object.assign({},srv.lamp||{},r.lamp||{})}if(r){aplicar(r);SYNC='☁ Se recuperó lo ya marcado'}window.__listo=true;window.__hist=false;pintaSync();render();cargarLampAnt();if(REAL&&!SPLIT()&&(S.tab==='BS'||S.tab==='REP')&&S.enviado){cargarHist().then(()=>{window.__hist=true;render()}).catch(()=>{window.__hist=true})}else window.__hist=true}
 const aFecha=f=>{const[d,m,y]=f.split('/').map(Number);return new Date(y,m-1,d)};
 function gdePara(d,t){for(const g of['A','B','C']){const r=PA.turnoDe(g,d);if(r&&r.k===(t==='D'?'TD':'TN'))return g}return 'A'}
 function turnoDefault(){const now=new Date(),h=now.getHours();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());let t;
@@ -287,7 +321,7 @@ function chrome(){
  const now=!S.enviado?'LAMP':nval()<pend().length?'BS':'REP';
  $('#flow').innerHTML=st.map(([k,t,w,s,d],i)=>`<div class="fs ${d?'done':''} ${k===now&&!d?'now':''}" data-t2="${k}"><div class="n">${d?'✓':i+1}</div><div><b>${t}</b><small>${w} · ${s}</small></div></div>`).join('');
  document.querySelectorAll('[data-t2]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t2;render()})}
-function render(){chrome();try{if(REAL&&!TABS[ROL])document.getElementById('flow').style.display=(S.tab==='PER'||S.tab==='ASIS'||S.tab==='BSM')?'none':''}catch(e){}try{document.getElementById('app').classList.toggle('wide',SPLIT())}catch(e){}if(SPLIT())return vSplit();window._spk=null;({LAMP:vLamp,ADM:vAdm,BS:vBS,REP:vRep,PER:vPer,ASIS:vAsis,BSM:vBsm})[S.tab]()}
+function render(){chrome();try{if(REAL&&!TABS[ROL])document.getElementById('flow').style.display=(S.tab==='PER'||S.tab==='ASIS'||S.tab==='BSM'||S.tab==='GU')?'none':''}catch(e){}try{document.getElementById('app').classList.toggle('wide',SPLIT())}catch(e){}if(SPLIT())return vSplit();window._spk=null;({LAMP:vLamp,ADM:vAdm,BS:vBS,REP:vRep,PER:vPer,ASIS:vAsis,BSM:vBsm,GU:vGu})[S.tab]()}
 /* ---------- LAMPARERO ---------- */
 let MSG='';
 function marcar(n){if(!W[n]&&REAL&&ALL[n]){W[n]=titC(ALL[n].n);LAB[n]='Otra zona o guardia ('+(PA.guardiaDe(ALL[n])||'?')+')';LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);S.extra=[...(S.extra||[]),n]}if(!W[n]&&REAL){MSG=`<div class="c p-r" style="display:block"><b>La lámpara ${n} no está registrada.</b> Escribe el nombre del trabajador para registrarla y marcarla ✓ (Psicología la verifica después).<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="nv-n" class="inp" placeholder="Apellidos y nombres" style="flex:1;min-width:200px"><input id="nv-d" class="inp" inputmode="numeric" placeholder="DNI (si lo sabe)" style="width:150px"><button class="btn" id="nv-ok" data-n="${n}">Registrar y marcar ✓</button></div></div>`;vLamp();setTimeout(()=>{const x=$('#nv-n');if(x)x.focus()},0);return}if(!W[n])MSG=`<div class="c p-r">⚠ La lámpara ${n} no está en la base de trabajadores</div>`;else if(tagOf(n)&&!S.ok.has(n)){S.ok.add(n);MSG='';if(REAL)postMark(n)}else if(isProg(n)&&!S.ok.has(n)){const p=isProg(n);if(REAL&&p.a==='Distribución'){S.prog=S.prog.filter(x=>x.l!==n);S.ok.add(n);postMark(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara (la distribución lo tenía con ${esc(p.m)})</div>`}else MSG=`<div class="c p-b">ℹ ${n} · ${esc(W[n])} — programado: ${esc(p.m)}</div>`}else if(S.ok.has(n)){MSG=`<div class="c p-g">${n} · ${esc(W[n])} ya tenía ✓</div>`;HIST=[n,...HIST.filter(x=>x!==n)];}else{S.ok.add(n);MSG=`<div class="c p-ok">✓ ${n} · ${esc(W[n])} recogió su lámpara</div>`;if(REAL){MSG='';postMark(n)}}guardar();vLamp();chrome();setTimeout(()=>{const i=$(ASK?'#lp':'#in');if(i){if(!ASK)i.value='';i.focus({preventScroll:true});if(i.select)i.select()}},0)}
@@ -765,7 +799,7 @@ async function cargarMovs(force){if(!REAL)return MOVS;const C=(PA.__cvaH=PA.__cv
 function movVig(l,f){f=f||S.fecha;const y=ymd(f);let best=null;for(const m of MOVS){if(+m.l!==+l)continue;if(ymd(m.desde)>y)continue;if(m.hasta&&ymd(m.hasta)<y)continue;if(!best||String(m.act)>String(best.act))best=m}return best}
 const movsDe=l=>MOVS.filter(m=>+m.l===+l).sort((a,b)=>ymd(b.desde)-ymd(a.desde));
 async function movGuardar(m){m.fecha='MOV';m.guardia=m.id;m.turno=String(m.l);m.act=new Date().toISOString();m.estado=m.anulado?'anulado':'vigente';
- const r=await PA.api({a:'cvaGuardar',reg:m},30000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');
+ const r=await PA.api({a:'cvaGuardar',reg:m},30000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');try{MIOS.add(m.id+'|'+m.act)}catch(e){}
  const i=MOVS.findIndex(x=>x.id===m.id);if(m.anulado){if(i>=0)MOVS.splice(i,1)}else if(i>=0)MOVS[i]=m;else MOVS.push(m);
  (PA.__cvaH=PA.__cvaH||{}).__MOV={t:Date.now(),r:MOVS};return true}
 function nuevoMov(l,m,desde,hasta,extra){const w=ALL[l]||{};const area=MOTB.includes(m)?'Bienestar':'Administración';
@@ -991,6 +1025,21 @@ async function tareoExcel(y,m){await cargaLib('https://cdnjs.cloudflare.com/ajax
  L.forEach((x,j)=>{const rr=W4.addRow([j+1,+x.w.cl,String(x.w.d||''),String(x.w.n||'').toUpperCase()]);const ri=rr.number;rr.getCell(5+nd).value={formula:`SUM(${W4.getColumn(5).letter}${ri}:${W4.getColumn(4+nd).letter}${ri})`};for(let c=1;c<=4+nd+5;c++){const cell=rr.getCell(c);cell.border=BOX;cell.font={size:9};if(j%2)cell.fill=fill('FFFFFBEB')}});
  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`TAREO_${MESES[m]}_${y}_AlertaSBC.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
  toast(`✓ Tareo ${MESES[m].toLowerCase()} listo: ${L.length} trabajadores · ${T.F} faltas`);return{n:L.length,falt:T.F,sinR:T.sr}}
+/* ---------- GUARDIAS A·B·C: quiénes son de cada guardia en esta casa ---------- */
+let GUQ='';
+function vGu(){const hoy=hoyStr(new Date()),d=new Date(),q=GUQ.trim().toUpperCase();
+ const L=WS().filter(w=>+w.cl&&casaDe(w)===S.casa&&String(w.e||'').toUpperCase().indexOf('CES')!==0&&w.ds&&['A','B','C'].includes(String(PA.guardiaDe(w)||'').trim()));
+ const est=w=>{const l=+w.cl,ds=w.ds||{};if(esLampa(w))return['Lamparero','#64748B'];if(esSup(w))return['Supervisor','#475569'];const mv=movVig(l,hoy);if(mv)return[mv.m,colMot(mv.m)];const e=BASEO.est[l];if(e&&(!e.hasta||aFecha(hoy)<=aFecha(e.hasta)))return[e.m,colMot(e.m)];if(BASEO.excl[l])return[BASEO.excl[l].m||'Fuera de lista','#94A3B8'];if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!(BASEO.incl||{})[l]){const m=motivoDist(ds)[0];return[m,colMot(m)]}return null};
+ const turno=g=>{const t=PA.turnoDe(g,d);return t&&t.k==='TD'?['☀ Hoy turno día','#B45309','#FEF3C7']:t&&t.k==='TN'?['🌙 Hoy turno noche','#1E3A8A','#DBEAFE']:['🏖 Hoy de descanso','#475569','#F1F5F9']};
+ const col=g=>{const A=L.filter(w=>String(PA.guardiaDe(w)).trim()===g).sort((a,b)=>+a.cl-+b.cl),F=A.filter(w=>!q||String(w.cl).startsWith(q)||String(w.d||'').startsWith(q)||String(w.n||'').toUpperCase().includes(q)||String((w.ds||{}).lb||'').toUpperCase().includes(q));
+  const conM=A.filter(w=>est(w)).length,t=turno(g);
+  return `<section class="gu-col"><div class="gu-h"><div><b>Guardia ${g}</b><small>${A.length} trabajadores · ${A.length-conM} operativos · ${conM} con motivo</small></div><span class="gu-t" style="color:${t[1]};background:${t[2]}">${t[0]}</span></div>
+  <div class="gu-list">${F.map(w=>{const e=est(w),ds=w.ds||{};return `<div class="gu-r" data-ficha="${+w.cl}"><b class="gu-c">${+w.cl}</b><div class="gu-n"><span>${esc(titC(w.n))}</span><small>${esc([ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ')||w.c||'')}</small></div>${e?`<span class="mv-chip" style="--c:${e[1]}">${esc(e[0])}</span>`:'<span class="gu-ok">Operativo</span>'}</div>`}).join('')||'<p class="mu sm" style="padding:10px">Sin resultados.</p>'}</div></section>`};
+ $('#app').innerHTML=`<div class="vhero"><div class="vh-l"><div class="vh-k">Casa ${S.casa==='Julcani'?'Estela (Julcani)':'Acchilla'}</div><h2>Personal por guardia</h2><div class="vh-d">📅 ${DIAS[d.getDay()]} ${hoy} · ${L.length} trabajadores en esta casa</div><div class="vh-chips">${['A','B','C'].map(g=>`<span>Guardia ${g}: ${L.filter(w=>String(PA.guardiaDe(w)).trim()===g).length}</span>`).join('')}</div></div></div>
+ <div class="card" style="padding:12px 14px"><input class="sel" id="gu-q" placeholder="🔎 Buscar en las 3 guardias por código, DNI, apellido o labor" value="${esc(GUQ)}"></div>
+ <div class="gu-grid">${['A','B','C'].map(col).join('')}</div>`;
+ const i=$('#gu-q');i.oninput=()=>{GUQ=i.value;const p=i.selectionStart;render();const n=$('#gu-q');n.focus();n.setSelectionRange(p,p)};
+ document.querySelectorAll('[data-ficha]').forEach(r=>r.onclick=()=>{if(ROL==='lampara')return;fichaTrab(+r.dataset.ficha)})}
 /* ---------- BIENESTAR: descansos médicos y subsidios ---------- */
 let BSMQ='';
 function vBsm(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando descansos médicos y subsidios…</h2><p class="mu">Leyendo la base de cada casa, la distribución y los registros de Bienestar.</p></div>';cargarPer().then(()=>{if(S.tab==='BSM')render()});return}
@@ -1155,7 +1204,7 @@ function vRep(){
   const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_'+(S.fecha||'18/12/2026').replace(/\//g,'-')+'_G'+(S.g||'B')+(S.turno||'')+'_'+(S.casa||'')+'.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
-const TABS={lampara:['LAMP'],bienestar:['BS','BSM','PER','ASIS','REP'],administracion:['ADM','PER','ASIS','REP']};
+const TABS={lampara:['LAMP','GU'],bienestar:['BS','BSM','PER','ASIS','REP'],administracion:['ADM','GU','PER','ASIS','REP']};
 if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...T.filter(x=>al.includes(x[0])));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
 if(REAL&&EMB){try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('cm-modal')){const fr=window.frameElement,pw=window.parent;if(!fr||!pw)return;const top=Math.max(0,-fr.getBoundingClientRect().top);n.style.position='absolute';n.style.inset='auto';n.style.left='0';n.style.right='0';n.style.top=top+'px';n.style.height=Math.min(pw.innerHeight,document.body.scrollHeight)+'px'}}))).observe(document.body,{childList:true})}catch(e){}document.body.classList.add('emb');S.casa=QP.get('casa')||'Julcani';S.fecha=QP.get('f')||hoyStr(new Date());S.g=QP.get('g')||'A';S.turno=QP.get('t')||'N';S.tab=QP.get('tab')||'BS';$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando…</h2></div>';(async()=>{try{cvaDias([S.fecha,'BASE'],8000).then(()=>cvaDias(RANGO())).catch(()=>{})}catch(e){}try{await cargarBase()}catch(e){}try{cargarGuardia();ctxReal();render()}catch(e){}try{await restaurar()}catch(e){}try{render()}catch(e){}})()}
 else if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa=(()=>{try{return /ACCHILLA/i.test(String(PA.eval('USER&&USER.dni')||''))?'Acchilla':'Julcani'}catch(e){return'Julcani'}})();[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();
