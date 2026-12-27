@@ -848,6 +848,8 @@ body.wide.vcum #v-ficha{display:none}body.wide #v-cum.on{grid-column:2 / 4}body.
 <div class="hoja" id="hoja"></div>
 <div class="toast" id="toast"></div>
 
+<script>window.__errs=[];function __verErr(m){window.__errs.push(m);var b=document.getElementById('__err');if(!b){b=document.createElement('div');b.id='__err';b.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;padding:14px 16px;border-radius:14px;background:#FEF2F2;border:2px solid #F87171;color:#991B1B;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.25)';(document.body||document.documentElement).appendChild(b)}b.innerHTML='<b>⚠ Algo falló al abrir la app en este equipo.</b> Toma foto y envíala a Psicología.<br><small>'+window.__errs.join(' | ').replace(/</g,'&lt;')+'<br>'+navigator.userAgent.replace(/</g,'')+'</small><br><button onclick="location.reload()" style="margin-top:8px;padding:7px 14px;border:0;border-radius:10px;background:#0F2A4A;color:#fff;font-weight:700">Reintentar</button>'}
+window.addEventListener('error',function(e){if(e&&e.message&&!/ResizeObserver|Script error/.test(e.message))__verErr(e.message+' (línea '+(e.lineno||'?')+')')});</script>
 <script>
 let DATA=null, MAPA=[];
 const API="https://script.google.com/macros/s/AKfycbyby5WDcKEIqyhbIqDB4oLzkecJIDIOEGVdp9JBrypTYJZ50V7Y9x8aMqA_UdPox5GT/exec";
