@@ -866,32 +866,75 @@ function tareoCod(w,f,IX){const hoy=ymd(hoyStr(new Date()));if(ymd(f)>hoy)return
  return x.k==='libre'?'L':x.k==='dm'?'DM':x.k==='sub'?'SBI':x.k==='vac'?'V':x.k==='susp'?'S':x.k==='isem'?tt():x.k==='lic'?(t.includes('SIN GOCE')?'LSG':t.includes('CON GOCE')?'LCG':t.includes('SINDICAL')?'LS':t.includes('COMUNAL')?'LC':t.includes('PATERN')?'LP':t.includes('FALLEC')?'LF':'P'):''}
 async function tareoExcel(y,m){await cargaLib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','ExcelJS');
  if(!PER.cargado||Date.now()-PER.cargado>60000)await cargarPer(true);
- const nd=new Date(y,m+1,0).getDate(),fs=[...Array(31)].map((_,i)=>i<nd?hoyStr(new Date(y,m,i+1)):null);
+ const HOY=ymd(hoyStr(new Date())),nd=new Date(y,m+1,0).getDate(),fs=[...Array(nd)].map((_,i)=>hoyStr(new Date(y,m,i+1)));
  const IX={};PER.R.forEach(d=>{if(d.estado!=='enviado')return;const k=d.fecha+'|'+d.casa;(IX[k]=IX[k]||[]).push(d)});
- const L=trabajadores().sort((a,b)=>String(a.n).localeCompare(String(b.n)));
- const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('MARCACION',{views:[{state:'frozen',xSplit:5,ySplit:10}]});
- const S1=['Dias Trabajados','Dias Libres','HE 25%','Licencia Sindical','Licencia Comunal','Licencia C/Goce','Licencia Paternidad','Licencia Fallecimiento','Descanso Medico','Vacaciones','Subsidio Incapacidad','Subsidio Maternidad','Dias recorrido','Faltas','Suspensión','Permiso','Licencia S/Goce','Faltas por Huelga','REINTEGRO DIAS LIBRES PEND','REINTEGRO - HORAS ACUMULADAS','REINTEGROS VARIOS','REINTEGRO LS','DIAS DE COMPRA DE VACACIONES','TOTAL TAREAS','Días sin registro (completar)'];
- const K1=[null,'L',null,'LS','LC','LCG','LP','LF','DM','V','SBI',null,null,'F','S','P','LSG',null,null,null,null,null,null,null,''];
- ws.getCell('A3').value='CONSTRUCTORES DE PIQUES Y SERVICIOS MINEROS SAC';ws.getCell('A4').value='UNIDAD JULCANI';ws.getCell('A5').value='MARCACIONES';ws.getCell('A6').value='PERIODO: ';ws.getCell('D6').value=MESES[m]+' '+y;
- ws.getCell('H5').value='Generado por Alerta SBC el '+new Date().toLocaleString('es-PE')+' · fuente: lamparero + Bienestar + hojas de movimiento';
- ['A3','A4','A5','A6','D6'].forEach(a=>ws.getCell(a).font={bold:true,size:a==='A3'?13:11,color:{argb:'FF0F2A4A'}});ws.getCell('H5').font={italic:true,size:9,color:{argb:'FF64748B'}};
- const h9=['N°','Tipo','MINA','N° DNI','APELLIDOS Y NOMBRES','OCUPACION','Fecha Ingreso','SISTEMA'],h10=[...Array(8)].map(()=>null);
- for(let i=0;i<31;i++){h9.push(i+1,null);h10.push('JORNAL','HE 25%')}S1.forEach(x=>{h9.push(x);h10.push(null)});
- ws.getRow(9).values=h9;ws.getRow(10).values=h10;
- const COL={D:'FFDCFCE7',N:'FFD1FAE5',L:'FFF1F5F9',F:'FFFECACA',DM:'FFDBEAFE',SBI:'FFEDE9FE',V:'FFFEF3C7',S:'FFE2E8F0',P:'FFCCFBF1',LSG:'FFFFEDD5',LCG:'FFCCFBF1',LS:'FFFCE7F3',LC:'FFECFCCB',LP:'FFCCFBF1',LF:'FFCCFBF1'};
- let n=0,falt=0,sinR=0;
- L.forEach(w=>{const cod=fs.map(f=>f?tareoCod(w,f,IX):null);const row=[++n,w.tp||'',(w.ds&&w.ds.mi)||(casaDe(w)==='Julcani'?'ESTELA':'ACCHILLA'),String(w.d||''),String(w.n||'').toUpperCase(),w.c||'',w.i?new Date(w.i+'T00:00:00'):'','14X7'];
-  cod.forEach(c=>row.push(c===null?null:c,null));const cnt=k=>cod.filter(x=>x===k).length,tr=cnt('D')+cnt('N'),sr=fs.filter((f,i)=>f&&ymd(f)<=ymd(hoyStr(new Date()))&&cod[i]==='').length;falt+=cnt('F');sinR+=sr;
-  K1.forEach((k,i)=>row.push(i===0?tr:i===24?sr:k?cnt(k):null));
-  const r=ws.addRow(row);cod.forEach((c,i)=>{const cell=r.getCell(9+i*2);cell.alignment={horizontal:'center'};if(c===null)return;if(c===''&&fs[i]&&ymd(fs[i])<=ymd(hoyStr(new Date()))){cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF7AE'}};return}if(COL[c])cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL[c]}};if(c==='F')cell.font={bold:true,color:{argb:'FFB91C1C'}}});
-  r.getCell(7).numFmt='dd/mm/yyyy'});
- [9,10].forEach(i=>{const r=ws.getRow(i);r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:9};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2A4A'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}})});
- for(let i=1;i<=8;i++)ws.mergeCells(9,i,10,i);for(let k=0;k<31;k++)ws.mergeCells(9,9+k*2,9,10+k*2);S1.forEach((_,i)=>ws.mergeCells(9,71+i,10,71+i));
- ws.getRow(9).height=42;[5,7,10,12,38,26,12,8].forEach((wd,i)=>ws.getColumn(i+1).width=wd);for(let k=0;k<62;k++)ws.getColumn(9+k).width=k%2?4:5.5;S1.forEach((_,i)=>ws.getColumn(71+i).width=11);
- const lg=wb.addWorksheet('LEYENDA');lg.addRows([['Código','Significado','Origen en la app'],['D / N','Trabajó (turno día / noche)','Recogió su lámpara (lamparero)'],['L','Día libre','Ruster de la guardia'],['F','Falta','No recogió lámpara y Bienestar no la justificó'],['DM','Descanso médico','Bienestar / hoja de movimiento'],['SBI','Subsidio por incapacidad','Bienestar / hoja de movimiento'],['V','Vacaciones','Hoja de movimiento'],['LCG / LSG','Licencia o permiso con / sin goce','Hoja de movimiento'],['LS / LC','Licencia sindical / comunal','Hoja de movimiento'],['S','Suspensión','Hoja de movimiento'],['P','Permiso u otro motivo justificado','Bienestar'],['(amarillo vacío)','Sin registro: el lamparero no envió reporte ese día','Completar a mano'],[],['Horas extra (HE 25%), días de recorrido y reintegros quedan en blanco para que Administración los complete.']]);
- lg.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2A4A'}}});lg.getColumn(1).width=18;lg.getColumn(2).width=44;lg.getColumn(3).width=48;
- const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`TAREO_${MESES[m]}_${y}_AlertaSBC.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
- toast(`✓ Tareo ${MESES[m].toLowerCase()} listo: ${n} trabajadores · ${falt} faltas · ${sinR} días sin registro`);return{n,falt,sinR}}
+ const casaN=w=>casaDe(w)==='Julcani'?'ESTELA':'ACCHILLA';
+ const L=trabajadores().map(w=>{const g=String(PA.guardiaDe(w)||'').trim()||'-';const cod=fs.map(f=>tareoCod(w,f,IX));const c=k=>cod.filter(x=>x===k).length;
+  const sr=fs.filter((f,i)=>ymd(f)<=HOY&&cod[i]==='').length,tr=c('D')+c('N'),lic=c('LCG')+c('LSG')+c('LS')+c('LC')+c('LP')+c('LF'),reg=tr+c('F');
+  let racha=0,mx=0;cod.forEach(x=>{if(x==='F'){racha++;mx=Math.max(mx,racha)}else if(x&&x!=='L')racha=0});
+  return{w,g,casa:casaN(w),cod,tr,lib:c('L'),F:c('F'),DM:c('DM'),SBI:c('SBI'),V:c('V'),lic,S:c('S'),P:c('P'),sr,mx,pa:reg?tr/reg:null}}).sort((a,b)=>a.casa.localeCompare(b.casa)||a.g.localeCompare(b.g)||String(a.w.n).localeCompare(String(b.w.n)));
+ const ARGB={D:'FF16A34A',N:'FF15803D',L:'FFE2E8F0',F:'FFDC2626',DM:'FF2563EB',SBI:'FF7C3AED',V:'FFEAB308',S:'FF475569',P:'FF0D9488',LCG:'FF0D9488',LSG:'FFB45309',LS:'FFDB2777',LC:'FF65A30D',LP:'FF0D9488',LF:'FF0D9488'};
+ const TXT={L:'FF64748B',V:'FF422006'};const SIN='FFFEF9C3';
+ const NAV='FF0F2A4A',AZ='FF1F4B99',GR='FFF1F5F9',BR={style:'thin',color:{argb:'FFCBD5E1'}},BOX={top:BR,left:BR,bottom:BR,right:BR};
+ const DS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+ const wb=new ExcelJS.Workbook();wb.creator='Alerta SBC';
+ const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+ const titulo=(ws,cols,t,sub)=>{ws.mergeCells(1,1,1,cols);ws.mergeCells(2,1,2,cols);const a=ws.getCell(1,1),b=ws.getCell(2,1);a.value=t;b.value=sub;a.font={bold:true,size:16,color:{argb:'FFFFFFFF'}};b.font={size:10,color:{argb:'FFE2E8F0'}};a.fill=fill(NAV);b.fill=fill(NAV);a.alignment={vertical:'middle',indent:1};b.alignment={vertical:'middle',indent:1};ws.getRow(1).height=30;ws.getRow(2).height=18};
+ const per=MESES[m]+' '+y,gen='Generado por Alerta SBC · '+new Date().toLocaleString('es-PE')+' · Fuente: lamparero (entrega de lámparas) + Bienestar Social + hojas de movimiento';
+ /* ===== HOJA 1: RESUMEN ===== */
+ const R1=wb.addWorksheet('RESUMEN',{views:[{showGridLines:false}],properties:{tabColor:{argb:NAV}}});[3,26,14,14,14,14,14,14,3].forEach((x,i)=>R1.getColumn(i+1).width=x);
+ titulo(R1,9,'TAREO DE ASISTENCIA · '+per,'CONSTRUCTORES DE PIQUES Y SERVICIOS MINEROS SAC · U.M. JULCANI · '+gen);
+ const T=L.reduce((a,x)=>{['tr','lib','F','DM','SBI','V','lic','S','P','sr'].forEach(k=>a[k]=(a[k]||0)+x[k]);return a},{});const pG=(T.tr+T.F)?T.tr/(T.tr+T.F):0;
+ const kp=[['Trabajadores',L.length,NAV],['% Asistencia',pG,pG>=.95?'FF16A34A':pG>=.85?'FFCA8A04':'FFDC2626'],['Días trabajados',T.tr,'FF16A34A'],['Faltas',T.F,'FFDC2626'],['Desc. médico',T.DM,'FF2563EB'],['Subsidio',T.SBI,'FF7C3AED'],['Vacaciones',T.V,'FFEAB308']];
+ R1.getRow(4).height=18;R1.getRow(5).height=34;
+ kp.forEach(([t,v,c],i)=>{const col=2+i;const h=R1.getCell(4,col),x=R1.getCell(5,col);h.value=t;x.value=v;h.font={bold:true,size:9,color:{argb:'FF64748B'}};x.font={bold:true,size:20,color:{argb:c}};[h,x].forEach(z=>{z.alignment={horizontal:'center',vertical:'middle'};z.fill=fill('FFF8FAFC');z.border={left:BR,right:BR,top:z===h?{style:'thick',color:{argb:c}}:BR,bottom:BR}});if(t==='% Asistencia')x.numFmt='0.0%'});
+ R1.getColumn(2).width=16;
+ let r=8;const sec=(t)=>{R1.mergeCells(r,2,r,8);const c=R1.getCell(r,2);c.value=t;c.font={bold:true,size:12,color:{argb:NAV}};c.border={bottom:{style:'medium',color:{argb:AZ}}};r++};
+ const tabla=(hdr,rows,fmt)=>{hdr.forEach((h,i)=>{const c=R1.getCell(r,2+i);c.value=h;c.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};c.fill=fill(AZ);c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=BOX});R1.getRow(r).height=28;r++;
+  rows.forEach((row,j)=>{row.forEach((v,i)=>{const c=R1.getCell(r,2+i);c.value=v;c.border=BOX;c.alignment={horizontal:i?'center':'left',vertical:'middle'};if(j%2)c.fill=fill('FFF8FAFC');if(fmt)fmt(c,i,v,row)});r++});r++};
+ sec('Asistencia por casa y guardia');
+ const G={};L.forEach(x=>{const k=x.casa+' · Guardia '+x.g;G[k]=G[k]||{n:0,tr:0,F:0,DM:0,SBI:0,V:0};const o=G[k];o.n++;o.tr+=x.tr;o.F+=x.F;o.DM+=x.DM;o.SBI+=x.SBI;o.V+=x.V});
+ tabla(['Casa · guardia','Trabajadores','Días trab.','Faltas','% Asist.','Desc. médico','Subsidio'],Object.entries(G).map(([k,o])=>[k,o.n,o.tr,o.F,(o.tr+o.F)?o.tr/(o.tr+o.F):null,o.DM,o.SBI]),(c,i,v)=>{if(i===4){c.numFmt='0.0%';if(v!=null)c.font={bold:true,color:{argb:v>=.95?'FF16A34A':v>=.85?'FFCA8A04':'FFDC2626'}}}if(i===3&&v)c.font={bold:true,color:{argb:'FFDC2626'}}});
+ sec('Trabajadores con más faltas');
+ const top=L.filter(x=>x.F).sort((a,b)=>b.F-a.F||b.mx-a.mx).slice(0,15);
+ tabla(['Trabajador','Código','Casa · G','Faltas','Seguidas (máx.)','% Asist.','Alerta'],top.length?top.map(x=>[titC(x.w.n),+x.w.cl,x.casa+' · '+x.g,x.F,x.mx,x.pa,x.mx>3?'Posible abandono':x.mx===3?'Alerta alta':x.mx===2?'Alerta temprana':'—']):[['Sin faltas registradas en el periodo','','','','','','']],(c,i,v)=>{if(i===5)c.numFmt='0.0%';if(i===3&&v)c.font={bold:true,color:{argb:'FFDC2626'}};if(i===6&&v&&v!=='—'){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=fill(v==='Posible abandono'?'FF7F1D1D':v==='Alerta alta'?'FFDC2626':'FFEA580C')}});
+ sec('Leyenda de códigos');
+ const LG=[['D','Trabajó · turno día'],['N','Trabajó · turno noche'],['L','Día libre (ruster)'],['F','Falta sin justificar'],['DM','Descanso médico'],['SBI','Subsidio por incapacidad'],['V','Vacaciones'],['LCG','Licencia con goce'],['LSG','Licencia sin goce'],['LS','Licencia sindical'],['LC','Licencia comunal'],['LP / LF','Lic. paternidad / fallecimiento'],['S','Suspensión'],['P','Permiso / otro justificado'],['(vacío amarillo)','Sin registro del lamparero: completar']];
+ LG.forEach(([k,t],i)=>{const col=2+(i%2)*4,row=r+Math.floor(i/2);const a=R1.getCell(row,col),b=R1.getCell(row,col+1);a.value=k;b.value=t;R1.mergeCells(row,col+1,row,col+3);const kk=k.split(' ')[0];a.fill=fill(k.startsWith('(')?SIN:ARGB[kk]||GR);a.font={bold:true,color:{argb:k.startsWith('(')?'FF713F12':TXT[kk]||'FFFFFFFF'}};a.alignment={horizontal:'center'};a.border=BOX;b.border={bottom:BR}});
+ r+=Math.ceil(LG.length/2)+1;R1.getCell(r,2).value='Horas extra (HE 25%), días de recorrido y reintegros: completar en la hoja HORAS EXTRA.';R1.getCell(r,2).font={italic:true,size:9,color:{argb:'FF64748B'}};
+ /* ===== HOJA 2: TAREO ===== */
+ const ws=wb.addWorksheet('TAREO',{views:[{state:'frozen',xSplit:5,ySplit:5,showGridLines:false}],properties:{tabColor:{argb:'FF16A34A'}},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+ const F0=['N°','Código','DNI','Apellidos y nombres','Ocupación'],F1=['Tipo','Ingreso'],TOT=[['Trab.','tr','FF16A34A'],['Libres','lib','FF64748B'],['Faltas','F','FFDC2626'],['D. méd.','DM','FF2563EB'],['Subs.','SBI','FF7C3AED'],['Vac.','V','FFCA8A04'],['Licenc.','lic','FFDB2777'],['Susp.','S','FF475569'],['Perm.','P','FF0D9488'],['Sin reg.','sr','FFB45309'],['% Asist.','pa',NAV]];
+ const C0=F0.length,CD=C0+1,CT=CD+nd,CF=CT+TOT.length,NC=CF+F1.length-1;
+ titulo(ws,NC,'TAREO DE ASISTENCIA · '+per,'U.M. JULCANI · Casa Estela y Acchilla · '+gen);
+ const h4=ws.getRow(4),h5=ws.getRow(5);F0.forEach((t,i)=>{h4.getCell(i+1).value=t;ws.mergeCells(4,i+1,5,i+1)});
+ fs.forEach((f,i)=>{const d=aFecha(f);h4.getCell(CD+i).value=DS[d.getDay()];h5.getCell(CD+i).value=d.getDate()});
+ TOT.forEach(([t],i)=>{h4.getCell(CT+i).value=t;ws.mergeCells(4,CT+i,5,CT+i)});F1.forEach((t,i)=>{h4.getCell(CF+i).value=t;ws.mergeCells(4,CF+i,5,CF+i)});
+ for(let c=1;c<=NC;c++){[h4,h5].forEach(h=>{const x=h.getCell(c);const fin=c>=CD&&c<CT&&[0,6].includes(aFecha(fs[c-CD]).getDay());x.font={bold:true,size:9,color:{argb:'FFFFFFFF'}};x.fill=fill(c>=CD&&c<CT?(fin?AZ:NAV):c>=CT&&c<CF?'FF334155':NAV);x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=BOX})}
+ h4.height=22;h5.height=18;[5,8,10,34,22].forEach((x,i)=>ws.getColumn(i+1).width=x);for(let i=0;i<nd;i++)ws.getColumn(CD+i).width=4.6;TOT.forEach((_,i)=>ws.getColumn(CT+i).width=7.5);ws.getColumn(CF).width=6;ws.getColumn(CF+1).width=11;
+ let n=0,grp='';const filasGrp=[];
+ L.forEach(x=>{const k=x.casa+' · GUARDIA '+x.g;if(k!==grp){grp=k;const rg=ws.addRow([]);rg.getCell(1).value='▸ CASA '+k+'   ('+L.filter(z=>z.casa+' · GUARDIA '+z.g===k).length+' trabajadores)';ws.mergeCells(rg.number,1,rg.number,NC);rg.getCell(1).font={bold:true,size:10,color:{argb:NAV}};rg.getCell(1).fill=fill('FFDBEAFE');rg.height=18}
+  const row=[++n,+x.w.cl,String(x.w.d||''),String(x.w.n||'').toUpperCase(),x.w.c||'',...x.cod.map(c=>c||null),...TOT.map(t=>x[t[1]]),x.w.tp||'',x.w.i?new Date(x.w.i+'T00:00:00'):null];
+  const rr=ws.addRow(row);rr.height=16;const zebra=n%2===0;
+  for(let c=1;c<=NC;c++){const cell=rr.getCell(c);cell.border=BOX;cell.font={size:9};cell.alignment={vertical:'middle',horizontal:c===4||c===5?'left':'center'};if(zebra&&(c<CD||c>=CT))cell.fill=fill('FFF8FAFC')}
+  x.cod.forEach((cd,i)=>{const cell=rr.getCell(CD+i);if(!cd){if(ymd(fs[i])<=HOY)cell.fill=fill(SIN);return}cell.fill=fill(ARGB[cd]||GR);cell.font={bold:true,size:8.5,color:{argb:TXT[cd]||'FFFFFFFF'}}});
+  TOT.forEach(([t,k,c],i)=>{const cell=rr.getCell(CT+i);if(k==='pa'){cell.numFmt='0%';cell.font={bold:true,size:9,color:{argb:x.pa==null?'FF94A3B8':x.pa>=.95?'FF16A34A':x.pa>=.85?'FFCA8A04':'FFDC2626'}}}else if(x[k])cell.font={bold:true,size:9,color:{argb:c}};else cell.font={size:9,color:{argb:'FFCBD5E1'}}});
+  if(x.F)rr.getCell(4).font={bold:true,size:9,color:{argb:'FFB91C1C'}};rr.getCell(CF+1).numFmt='dd/mm/yyyy'});
+ const rt=ws.addRow([]);rt.getCell(4).value='PRESENTES POR DÍA';fs.forEach((f,i)=>{rt.getCell(CD+i).value=L.filter(x=>['D','N'].includes(x.cod[i])).length});const rf=ws.addRow([]);rf.getCell(4).value='FALTAS POR DÍA';fs.forEach((f,i)=>{rf.getCell(CD+i).value=L.filter(x=>x.cod[i]==='F').length||null});
+ [rt,rf].forEach((x,j)=>{for(let c=1;c<=NC;c++){const cell=x.getCell(c);cell.fill=fill(j?'FFFEE2E2':'FFDCFCE7');cell.font={bold:true,size:9,color:{argb:j?'FFB91C1C':'FF166534'}};cell.border=BOX;cell.alignment={horizontal:c===4?'left':'center'}}});
+ ws.autoFilter={from:{row:5,column:1},to:{row:5,column:NC}};
+ /* ===== HOJA 3: FALTAS Y ALERTAS ===== */
+ const W3=wb.addWorksheet('FALTAS Y ALERTAS',{views:[{state:'frozen',ySplit:4,showGridLines:false}],properties:{tabColor:{argb:'FFDC2626'}}});[12,9,34,18,12,40].forEach((x,i)=>W3.getColumn(i+1).width=x);titulo(W3,6,'FALTAS SIN JUSTIFICAR · '+per,'Cada falta con su fecha · base legal: abandono = más de 3 días consecutivos (art. 25 h, D.S. 003-97-TR)');
+ const hh=W3.getRow(4);['Fecha','Código','Trabajador','Casa · guardia','Seguidas','Observación'].forEach((t,i)=>{const c=hh.getCell(i+1);c.value=t;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=fill('FFDC2626');c.border=BOX;c.alignment={horizontal:'center'}});
+ const FL=[];L.forEach(x=>{let s=0;x.cod.forEach((c,i)=>{if(c==='F'){s++;FL.push([fs[i],+x.w.cl,titC(x.w.n),x.casa+' · '+x.g,s,s>3?'Posible abandono de trabajo':s===3?'Alerta alta: 3 seguidas':s===2?'Alerta temprana: 2 seguidas':''])}else if(c&&c!=='L')s=0})});
+ FL.sort((a,b)=>ymd(a[0])-ymd(b[0])||a[1]-b[1]);(FL.length?FL:[['—','','Sin faltas sin justificar en el periodo','','','']]).forEach((v,j)=>{const rr=W3.addRow(v);rr.eachCell({includeEmpty:true},(c,i)=>{c.border=BOX;c.alignment={horizontal:i===3||i===6?'left':'center'};if(j%2)c.fill=fill('FFFEF2F2')});if(v[5]){const c=rr.getCell(6);c.font={bold:true,color:{argb:v[4]>3?'FF7F1D1D':'FFDC2626'}}}});
+ /* ===== HOJA 4: HORAS EXTRA (para Administración) ===== */
+ const W4=wb.addWorksheet('HORAS EXTRA',{views:[{state:'frozen',xSplit:4,ySplit:4,showGridLines:false}],properties:{tabColor:{argb:'FFEAB308'}}});titulo(W4,4+nd+5,'HORAS EXTRA Y REINTEGROS · '+per,'Para que Administración complete: HE 25%, días de recorrido y reintegros');
+ const h=W4.getRow(4);['N°','Código','DNI','Apellidos y nombres'].forEach((t,i)=>h.getCell(i+1).value=t);fs.forEach((f,i)=>h.getCell(5+i).value=aFecha(f).getDate());['Total HE 25%','Días recorrido','Reintegro días libres','Reintegro horas','Otros reintegros'].forEach((t,i)=>h.getCell(5+nd+i).value=t);
+ h.eachCell(c=>{c.font={bold:true,size:9,color:{argb:'FFFFFFFF'}};c.fill=fill('FFB45309');c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=BOX});h.height=30;[5,8,10,34].forEach((x,i)=>W4.getColumn(i+1).width=x);for(let i=0;i<nd;i++)W4.getColumn(5+i).width=4.2;for(let i=0;i<5;i++)W4.getColumn(5+nd+i).width=11;
+ L.forEach((x,j)=>{const rr=W4.addRow([j+1,+x.w.cl,String(x.w.d||''),String(x.w.n||'').toUpperCase()]);const ri=rr.number;rr.getCell(5+nd).value={formula:`SUM(${W4.getColumn(5).letter}${ri}:${W4.getColumn(4+nd).letter}${ri})`};for(let c=1;c<=4+nd+5;c++){const cell=rr.getCell(c);cell.border=BOX;cell.font={size:9};if(j%2)cell.fill=fill('FFFFFBEB')}});
+ const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`TAREO_${MESES[m]}_${y}_AlertaSBC.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+ toast(`✓ Tareo ${MESES[m].toLowerCase()} listo: ${L.length} trabajadores · ${T.F} faltas`);return{n:L.length,falt:T.F,sinR:T.sr}}
 /* ---------- BIENESTAR: descansos médicos y subsidios ---------- */
 let BSMQ='';
 function vBsm(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando descansos médicos y subsidios…</h2><p class="mu">Leyendo la base de cada casa, la distribución y los registros de Bienestar.</p></div>';cargarPer().then(()=>{if(S.tab==='BSM')render()});return}
