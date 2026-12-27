@@ -805,7 +805,7 @@ body.wide.vcum #v-ficha{display:none}body.wide #v-cum.on{grid-column:2 / 4}body.
     <p class="lema">Seguimiento conductual · U.M. Julcani</p>
     <form id="f-login" autocomplete="on" novalidate>
       <label for="l-dni">DNI o usuario</label>
-      <input id="l-dni" autocomplete="username" autocapitalize="characters" maxlength="15" placeholder="Tu DNI o usuario" required>
+      <input id="l-dni" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Tu DNI o usuario" required>
       <label for="l-pw">Contraseña</label>
       <div class="pw"><input id="l-pw" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ver" onclick="verPw('l-pw',this)">Ver</button></div>
       <p class="err" id="l-err" role="alert"></p>
@@ -2313,7 +2313,7 @@ async function entrar(){setTimeout(()=>{try{latido()}catch(e){}},500);
 let OCULTO=0;
 // Sin bloqueo por tiempo: la contraseña se pide solo al abrir la app (cerrarla, cerrar la pestaña o apagar el celular).
 $('#f-login').addEventListener('submit',async e=>{
-  e.preventDefault();const dni=$('#l-dni').value.trim().toUpperCase(),pw=$('#l-pw').value;
+  e.preventDefault();const dni=$('#l-dni').value.replace(/\s+/g,'').toUpperCase(),pw=$('#l-pw').value;
   $('#l-err').textContent='';
   if(!/^\d{8}$/.test(dni)&&!/^[A-Z]{3,15}$/.test(dni)){$('#l-err').textContent='Escribe tu DNI de 8 dígitos o tu usuario.';return}
   if(!pw){$('#l-err').textContent='Escribe tu contraseña.';return}
