@@ -157,6 +157,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 @media(max-width:900px){.as-g2{grid-template-columns:1fr}.as-row{grid-template-columns:150px minmax(0,1fr) 40px 52px}.as-bar{grid-template-columns:1fr 1fr}}
 .as-h{align-items:end}.as-days em{display:flex;flex-direction:column;align-items:center;font-size:10.5px;line-height:1.15;color:#334155;text-transform:none;border-radius:4px;padding:1px 0}.as-days em i{font-style:normal;font-size:9.5px;color:#1F4B99;font-weight:800;height:11px;align-self:flex-start;white-space:nowrap}.as-days em s{text-decoration:none;color:#94A3B8;font-size:9.5px;font-weight:600}.as-days em b{font-weight:800;font-size:11px}.as-days em.hoy{background:#0F2A4A;color:#fff}.as-days em.hoy s{color:#CBD5E1}.as-days em.m1{box-shadow:inset 2px 0 0 #1F4B99}
 .as-st b:last-child{outline:2px solid #0F2A4A;outline-offset:1px}
+.tr-box{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(90deg,#ECFDF5,#F0F9FF);border:1px solid #A7F3D0;border-left:6px solid #16A34A;border-radius:16px;padding:14px 18px;margin-bottom:14px}.tr-box b{font-size:15px;color:#0F2A4A}.tr-act{display:flex;gap:8px;align-items:center}.tr-act .sel{min-width:170px}
 </style>
 </head>
 <body>
@@ -512,7 +513,7 @@ function vAdmReal(){
  const regs=admRegs();const filas=[];regs.forEach(r=>(r.prog||[]).filter(p=>p.a!=='Distribución').forEach(p=>filas.push({r,p})));
  filas.sort((a,b)=>(a.r.fecha.split('/').reverse().join('')+a.r.turno).localeCompare(b.r.fecha.split('/').reverse().join('')+b.r.turno)||a.p.l-b.p.l);
  const nom=l=>ALL[l]?titC(ALL[l].n):'';
- $('#app').innerHTML=admDash(filas)+admMovHTML()+`<div class="card vbox ad-prog"><div class="vbh"><span class="vbi" style="--c:#06B6D4">🗓</span><div><h3>Programar personal</h3><p>Registra con anticipación a quienes no irán a su labor (ISEM, citaciones, manifestaciones…). En la hoja del lamparero salen en azul con su motivo y no cuentan como falta.</p></div></div>
+ $('#app').innerHTML=admDash(filas)+tareoUI()+admMovHTML()+`<div class="card vbox ad-prog"><div class="vbh"><span class="vbi" style="--c:#06B6D4">🗓</span><div><h3>Programar personal</h3><p>Registra con anticipación a quienes no irán a su labor (ISEM, citaciones, manifestaciones…). En la hoja del lamparero salen en azul con su motivo y no cuentan como falta.</p></div></div>
  <div class="two"><div><div class="lbl">Motivo</div><select class="sel" id="pm">${PROGM.map(m=>`<option>${m}</option>`).join('')}</select></div>
  <div><div class="lbl">Fecha y turno</div><select class="sel" id="pt">${TP.map(x=>`<option value="${kTurno(x)}" ${kTurno(x)===ADM.sel?'selected':''}>${x.dia} ${x.fecha} · ${x.turno==='N'?'🌙 Noche':'☀ Día'} · Guardia ${x.g||'?'}</option>`).join('')}</select></div></div>
  <div class="lbl">Trabajador · código, DNI o apellido</div><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pl" class="inp" autocomplete="off" placeholder="Ej.: 1044 · 41234567 · Huincho" style="width:320px;max-width:100%"><button class="btn" id="pa">Agregar</button></div><div class="who" id="pmsg"></div></div>
@@ -534,7 +535,7 @@ function vAdmReal(){
   catch(e){$('#pmsg').innerHTML='<div class="c p-r">No se pudo guardar. Revisa la señal e intenta de nuevo.</div>';$('#pa').disabled=false}};
  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const q=b.dataset.q.split('|'),l=+q[4];if(!confirm('¿Quitar la lámpara '+l+' de la programación?'))return;b.disabled=true;
   try{await admGuardar({fecha:q[0],g:q[1],turno:q[2]},q[3],T=>{T.prog=T.prog.filter(p=>!(p.l===l&&p.a!=='Distribución'))});vAdm();chrome()}catch(e){b.disabled=false;alert('No se pudo quitar. Intenta de nuevo.')}});
- if(ADM.lista===null)admCargar();try{bindAdmMov()}catch(e){console.error(e)}}
+ if(ADM.lista===null)admCargar();try{bindAdmMov()}catch(e){console.error(e)}try{bindTareo()}catch(e){}}
 /* ---------- BIENESTAR ---------- */
 async function recibidos(){const hoy=new Date(),fs=[0,1,2].map(k=>hoyStr(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-k)));let L=[];
  const D3=await cvaDias(fs,15000);const RR=fs.map(f=>D3[f]);RR.forEach(l=>{L=L.concat(l.map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))});
@@ -849,6 +850,48 @@ function vPer(){if(!PER.f)PER.f=hoyStr(new Date());
  if($('#pmas'))$('#pmas').onclick=()=>{PER.n=99999;render()};
  document.querySelectorAll('[data-ficha]').forEach(r=>r.onclick=()=>fichaTrab(+r.dataset.ficha))}
 /* ficha de un trabajador: estado, indicadores, calendario de 90 días y movimientos */
+/* ---------- TAREO MENSUAL (mismo formato de Administración) ---------- */
+const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+function tareoUI(){const h=new Date(),ops=[0,1,2].map(k=>{const d=new Date(h.getFullYear(),h.getMonth()-k,1);return[d.getFullYear()+'-'+d.getMonth(),MESES[d.getMonth()]+' '+d.getFullYear()]});
+ return `<div class="tr-box"><div><b>⬇ Tareo del mes en Excel</b><div class="sm mu">Mismo formato y códigos que usa Administración (D, N, L, F, DM, SBI, V, LSG…). Se arma solo con lo que marcó el lamparero, lo que validó Bienestar y las hojas de movimiento.</div></div><div class="tr-act"><select class="sel" id="tr-m">${ops.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select><button class="btn" id="tr-go">⬇ Descargar tareo</button></div></div>`}
+function bindTareo(){const b=$('#tr-go');if(!b)return;b.onclick=async()=>{const[y,m]=$('#tr-m').value.split('-').map(Number);b.disabled=true;const t0=b.textContent;b.textContent='⏳ Armando tareo…';try{await tareoExcel(y,m)}catch(e){alert('⚠ No se pudo armar el tareo: '+e.message)}b.disabled=false;b.textContent=t0}}
+function cargaLib(src,glob){return new Promise((ok,no)=>{if(window[glob])return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('sin conexión para cargar la librería de Excel'));document.head.appendChild(s)})}
+function tareoCod(w,f,IX){const hoy=ymd(hoyStr(new Date()));if(ymd(f)>hoy)return'';const l=+w.cl,c=casaDe(w),g=String(PA.guardiaDe(w)||'').trim();
+ const tt=()=>{const t=PA.turnoDe(g,aFecha(f));return t&&t.k==='TN'?'N':'D'};
+ const recs=(IX[f+'|'+c]||[]).filter(d=>d.guardia===g||(d.ok||[]).map(Number).includes(l)||(d.aus||[]).map(Number).includes(l));
+ for(const d of recs){if((d.ok||[]).map(Number).includes(l))return tt();
+  if((d.aus||[]).map(Number).includes(l)||(d.bs&&d.bs[l])){const b=(d.bs||{})[l];if(!(b&&b.ok))return'F';const k=BSC[b.mot],mo=String(b.mot||'').toUpperCase();
+   return k==='F'?'F':k==='DM'?'DM':k==='SUB'?'SBI':k==='VAC'?'V':k==='LS'?'LS':mo.includes('SIN GOCE')?'LSG':mo.includes('COMUNAL')?'LC':mo.includes('PATERN')?'LP':mo.includes('FALLEC')?'LF':'P'}}
+ const x=estadoEn(w,f),t=String(x.t||'').toUpperCase();
+ return x.k==='libre'?'L':x.k==='dm'?'DM':x.k==='sub'?'SBI':x.k==='vac'?'V':x.k==='susp'?'S':x.k==='isem'?tt():x.k==='lic'?(t.includes('SIN GOCE')?'LSG':t.includes('CON GOCE')?'LCG':t.includes('SINDICAL')?'LS':t.includes('COMUNAL')?'LC':t.includes('PATERN')?'LP':t.includes('FALLEC')?'LF':'P'):''}
+async function tareoExcel(y,m){await cargaLib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','ExcelJS');
+ if(!PER.cargado||Date.now()-PER.cargado>60000)await cargarPer(true);
+ const nd=new Date(y,m+1,0).getDate(),fs=[...Array(31)].map((_,i)=>i<nd?hoyStr(new Date(y,m,i+1)):null);
+ const IX={};PER.R.forEach(d=>{if(d.estado!=='enviado')return;const k=d.fecha+'|'+d.casa;(IX[k]=IX[k]||[]).push(d)});
+ const L=trabajadores().sort((a,b)=>String(a.n).localeCompare(String(b.n)));
+ const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('MARCACION',{views:[{state:'frozen',xSplit:5,ySplit:10}]});
+ const S1=['Dias Trabajados','Dias Libres','HE 25%','Licencia Sindical','Licencia Comunal','Licencia C/Goce','Licencia Paternidad','Licencia Fallecimiento','Descanso Medico','Vacaciones','Subsidio Incapacidad','Subsidio Maternidad','Dias recorrido','Faltas','Suspensión','Permiso','Licencia S/Goce','Faltas por Huelga','REINTEGRO DIAS LIBRES PEND','REINTEGRO - HORAS ACUMULADAS','REINTEGROS VARIOS','REINTEGRO LS','DIAS DE COMPRA DE VACACIONES','TOTAL TAREAS','Días sin registro (completar)'];
+ const K1=[null,'L',null,'LS','LC','LCG','LP','LF','DM','V','SBI',null,null,'F','S','P','LSG',null,null,null,null,null,null,null,''];
+ ws.getCell('A3').value='CONSTRUCTORES DE PIQUES Y SERVICIOS MINEROS SAC';ws.getCell('A4').value='UNIDAD JULCANI';ws.getCell('A5').value='MARCACIONES';ws.getCell('A6').value='PERIODO: ';ws.getCell('D6').value=MESES[m]+' '+y;
+ ws.getCell('H5').value='Generado por Alerta SBC el '+new Date().toLocaleString('es-PE')+' · fuente: lamparero + Bienestar + hojas de movimiento';
+ ['A3','A4','A5','A6','D6'].forEach(a=>ws.getCell(a).font={bold:true,size:a==='A3'?13:11,color:{argb:'FF0F2A4A'}});ws.getCell('H5').font={italic:true,size:9,color:{argb:'FF64748B'}};
+ const h9=['N°','Tipo','MINA','N° DNI','APELLIDOS Y NOMBRES','OCUPACION','Fecha Ingreso','SISTEMA'],h10=[...Array(8)].map(()=>null);
+ for(let i=0;i<31;i++){h9.push(i+1,null);h10.push('JORNAL','HE 25%')}S1.forEach(x=>{h9.push(x);h10.push(null)});
+ ws.getRow(9).values=h9;ws.getRow(10).values=h10;
+ const COL={D:'FFDCFCE7',N:'FFD1FAE5',L:'FFF1F5F9',F:'FFFECACA',DM:'FFDBEAFE',SBI:'FFEDE9FE',V:'FFFEF3C7',S:'FFE2E8F0',P:'FFCCFBF1',LSG:'FFFFEDD5',LCG:'FFCCFBF1',LS:'FFFCE7F3',LC:'FFECFCCB',LP:'FFCCFBF1',LF:'FFCCFBF1'};
+ let n=0,falt=0,sinR=0;
+ L.forEach(w=>{const cod=fs.map(f=>f?tareoCod(w,f,IX):null);const row=[++n,w.tp||'',(w.ds&&w.ds.mi)||(casaDe(w)==='Julcani'?'ESTELA':'ACCHILLA'),String(w.d||''),String(w.n||'').toUpperCase(),w.c||'',w.i?new Date(w.i+'T00:00:00'):'','14X7'];
+  cod.forEach(c=>row.push(c===null?null:c,null));const cnt=k=>cod.filter(x=>x===k).length,tr=cnt('D')+cnt('N'),sr=fs.filter((f,i)=>f&&ymd(f)<=ymd(hoyStr(new Date()))&&cod[i]==='').length;falt+=cnt('F');sinR+=sr;
+  K1.forEach((k,i)=>row.push(i===0?tr:i===24?sr:k?cnt(k):null));
+  const r=ws.addRow(row);cod.forEach((c,i)=>{const cell=r.getCell(9+i*2);cell.alignment={horizontal:'center'};if(c===null)return;if(c===''&&fs[i]&&ymd(fs[i])<=ymd(hoyStr(new Date()))){cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF7AE'}};return}if(COL[c])cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL[c]}};if(c==='F')cell.font={bold:true,color:{argb:'FFB91C1C'}}});
+  r.getCell(7).numFmt='dd/mm/yyyy'});
+ [9,10].forEach(i=>{const r=ws.getRow(i);r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:9};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2A4A'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}})});
+ for(let i=1;i<=8;i++)ws.mergeCells(9,i,10,i);for(let k=0;k<31;k++)ws.mergeCells(9,9+k*2,9,10+k*2);S1.forEach((_,i)=>ws.mergeCells(9,71+i,10,71+i));
+ ws.getRow(9).height=42;[5,7,10,12,38,26,12,8].forEach((wd,i)=>ws.getColumn(i+1).width=wd);for(let k=0;k<62;k++)ws.getColumn(9+k).width=k%2?4:5.5;S1.forEach((_,i)=>ws.getColumn(71+i).width=11);
+ const lg=wb.addWorksheet('LEYENDA');lg.addRows([['Código','Significado','Origen en la app'],['D / N','Trabajó (turno día / noche)','Recogió su lámpara (lamparero)'],['L','Día libre','Ruster de la guardia'],['F','Falta','No recogió lámpara y Bienestar no la justificó'],['DM','Descanso médico','Bienestar / hoja de movimiento'],['SBI','Subsidio por incapacidad','Bienestar / hoja de movimiento'],['V','Vacaciones','Hoja de movimiento'],['LCG / LSG','Licencia o permiso con / sin goce','Hoja de movimiento'],['LS / LC','Licencia sindical / comunal','Hoja de movimiento'],['S','Suspensión','Hoja de movimiento'],['P','Permiso u otro motivo justificado','Bienestar'],['(amarillo vacío)','Sin registro: el lamparero no envió reporte ese día','Completar a mano'],[],['Horas extra (HE 25%), días de recorrido y reintegros quedan en blanco para que Administración los complete.']]);
+ lg.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2A4A'}}});lg.getColumn(1).width=18;lg.getColumn(2).width=44;lg.getColumn(3).width=48;
+ const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`TAREO_${MESES[m]}_${y}_AlertaSBC.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+ toast(`✓ Tareo ${MESES[m].toLowerCase()} listo: ${n} trabajadores · ${falt} faltas · ${sinR} días sin registro`);return{n,falt,sinR}}
 /* ---------- BIENESTAR: descansos médicos y subsidios ---------- */
 let BSMQ='';
 function vBsm(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando descansos médicos y subsidios…</h2><p class="mu">Leyendo la base de cada casa, la distribución y los registros de Bienestar.</p></div>';cargarPer().then(()=>{if(S.tab==='BSM')render()});return}
@@ -901,6 +944,7 @@ function vAsis(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><
   <div class="vh-sem"><div class="vh-g" style="background:conic-gradient(${colP(pG)} 0 ${pG}%,rgba(255,255,255,.16) 0)"><div><b>${fp(pG)}</b><small>asistencia</small></div></div><span style="background:${sem[2]};color:${sem[1]}">${sem[0]}</span></div></div>
  <div class="vkg ad-kg">${vz.kpi('✅',tot.asis,'Asistencias','Registradas por el lamparero','#16A34A')}${vz.kpi('❌',tot.inj,'Faltas sin justificar','Pendientes o injustificadas','#DC2626')}${vz.kpi('📄',tot.just,'Faltas justificadas','Validadas por Bienestar','#F59E0B')}${vz.kpi('🚨',alertas.length,'Con 2+ faltas seguidas','Revisar posible abandono','#7F1D1D')}${vz.kpi('📊',fp(pG),'Asistencia general','Asistió / registrados',colP(pG))}</div>
  <div class="as-g2">${vz.box('🔴','#DC2626','Top 5 con más faltas','Sin justificar primero',rk(peores,true))}${vz.box('🟢','#16A34A','Top 5 mejor asistencia','Mínimo 2 registros',rk(mejores,false))}</div>
+ ${(ROL==='admin'||ROL==='administracion')?tareoUI():''}
  ${vz.box('🗓','#0F2A4A','Récord diario de todo el personal','Cada cuadro es un día · toca un nombre para ver su ficha',`
   <div class="as-bar"><input class="sel" id="as-q" placeholder="🔎 Código, DNI o apellido" value="${esc(ASI.q)}"><select class="sel" id="as-n">${[7,15,30,60,90].map(n=>`<option value="${n}" ${n===ASI.n?'selected':''}>Últimos ${n} días</option>`).join('')}</select><select class="sel" id="as-c"><option value="">Ambas casas</option><option value="Julcani" ${ASI.casa==='Julcani'?'selected':''}>Estela</option><option value="Acchilla" ${ASI.casa==='Acchilla'?'selected':''}>Acchilla</option></select><select class="sel" id="as-g"><option value="">Todas las guardias</option>${['A','B','C'].map(g=>`<option ${ASI.g===g?'selected':''}>${g}</option>`).join('')}</select></div>
   <div class="as-leg">${leg.map(([k,n])=>`<span><i style="background:${asiCol(k)}${k==='libre'?';box-shadow:inset 0 0 0 1px #CBD5E1':''}"></i>${n}</span>`).join('')}</div>
@@ -910,7 +954,7 @@ function vAsis(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><
  const inp=$('#as-q');inp.oninput=()=>{ASI.q=inp.value;const p=inp.selectionStart;render();const n=$('#as-q');n.focus();n.setSelectionRange(p,p)};
  $('#as-n').onchange=()=>{ASI.n=+$('#as-n').value;if(ASI.n>90)ASI.n=90;render()};$('#as-c').onchange=()=>{ASI.casa=$('#as-c').value;render()};$('#as-g').onchange=()=>{ASI.g=$('#as-g').value;render()};
  if($('#as-mas'))$('#as-mas').onclick=()=>{ASI.lim+=120;render()};
- document.querySelectorAll('[data-ficha]').forEach(r=>r.onclick=()=>fichaTrab(+r.dataset.ficha))}
+ document.querySelectorAll('[data-ficha]').forEach(r=>r.onclick=()=>fichaTrab(+r.dataset.ficha));bindTareo()}
 async function fichaTrab(l){if(!PER.cargado){toast('⏳ Cargando…');await cargarPer()}const w=ALL[l]||(PA.eval('DATA').W||[]).find(x=>+x.cl===+l);if(!w)return;
  const hoy=hoyStr(new Date()),e=estadoEn(w,hoy);const dias=[];for(let i=90;i>=0;i--){const f=sumaDias(hoy,-i);dias.push(f)}
  const info=dias.map(f=>{const a=asisEn(w,f);if(a)return{f,s:a.s,t:a.s==='asis'?'Asistió':a.s==='isem'?'ISEM (asistió)':a.s==='inj'?'Faltó sin justificar':a.s==='just'?'Faltó justificado · '+(a.mot||''):'Con motivo'};const x=estadoEn(w,f);return{f,s:x.k==='trab'?'prog':x.k==='libre'?'libre':'m:'+x.k,t:x.t+(x.k==='trab'?' (sin registro del lamparero)':'')}});
