@@ -157,7 +157,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;colo
 @media(max-width:900px){.as-g2{grid-template-columns:1fr}.as-row{grid-template-columns:150px minmax(0,1fr) 40px 52px}.as-bar{grid-template-columns:1fr 1fr}}
 .as-h{align-items:end}.as-days em{display:flex;flex-direction:column;align-items:center;font-size:10.5px;line-height:1.15;color:#334155;text-transform:none;border-radius:4px;padding:1px 0}.as-days em i{font-style:normal;font-size:9.5px;color:#1F4B99;font-weight:800;height:11px;align-self:flex-start;white-space:nowrap}.as-days em s{text-decoration:none;color:#94A3B8;font-size:9.5px;font-weight:600}.as-days em b{font-weight:800;font-size:11px}.as-days em.hoy{background:#0F2A4A;color:#fff}.as-days em.hoy s{color:#CBD5E1}.as-days em.m1{box-shadow:inset 2px 0 0 #1F4B99}
 .as-st b:last-child{outline:2px solid #0F2A4A;outline-offset:1px}
-.tr-box{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(90deg,#ECFDF5,#F0F9FF);border:1px solid #A7F3D0;border-left:6px solid #16A34A;border-radius:16px;padding:14px 18px;margin-bottom:14px}.tr-box b{font-size:15px;color:#0F2A4A}.tr-act{display:flex;gap:8px;align-items:center}.tr-act .sel{min-width:170px}
+.tr-box{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(90deg,#ECFDF5,#F0F9FF);border:1px solid #A7F3D0;border-left:6px solid #16A34A;border-radius:16px;padding:14px 18px;margin-bottom:14px}.tr-box b{font-size:15px;color:#0F2A4A}.pd-box{background:linear-gradient(90deg,#EFF6FF,#F5F3FF);border-color:#BFDBFE;border-left-color:#2563EB}.tr-act{display:flex;gap:8px;align-items:center}.tr-act .sel{min-width:170px}
 </style>
 </head>
 <body>
@@ -240,7 +240,7 @@ function deshacerBase(id){const k=id?BASEO.log.findIndex(x=>x.id===id):(()=>{for
 function cargarGuardia(keep){
  const SV=keep?{ok:S.ok,mot:S.mot,lamp:S.lamp,nuevos:S.nuevos,fase:S.fase,enviado:S.enviado,hora:S.hora,bs:S.bs,extra:S.extra,prog:(S.prog||[]).filter(p=>p.a!=='Distribución'&&p.a!=='Lamparero'&&p.a!=='Mov')}:null;
  ALL={};INFO={};EXCL=[];const W2={},L2={},prog=[];
- (PA.eval('DATA').W||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
+ (WS()||[]).forEach(w=>{const lp=+w.cl;if(!lp||String(w.e||'').toUpperCase().indexOf('CES')===0)return;ALL[lp]=w;
   if(!w.ds||!w.ds.gd||String(PA.guardiaDe(w)).trim()!==S.g||casaDe(w)!==S.casa)return; // solo quienes figuran en la distribución vigente
   if(BASEO.excl[lp]||(esSup(w)&&!(BASEO.incl||{})[lp])){EXCL.push([lp,BASEO.excl[lp]?BASEO.excl[lp].m:'Supervisor (va aparte)']);return}
   if(esLampa(w)||(BASEO.est[lp]&&/Lamparero/i.test(BASEO.est[lp].m||''))){EXCL.push([lp,'Lamparero (no cuenta)']);return}
@@ -513,7 +513,7 @@ function vAdmReal(){
  const regs=admRegs();const filas=[];regs.forEach(r=>(r.prog||[]).filter(p=>p.a!=='Distribución').forEach(p=>filas.push({r,p})));
  filas.sort((a,b)=>(a.r.fecha.split('/').reverse().join('')+a.r.turno).localeCompare(b.r.fecha.split('/').reverse().join('')+b.r.turno)||a.p.l-b.p.l);
  const nom=l=>ALL[l]?titC(ALL[l].n):'';
- $('#app').innerHTML=admDash(filas)+tareoUI()+admMovHTML()+`<div class="card vbox ad-prog"><div class="vbh"><span class="vbi" style="--c:#06B6D4">🗓</span><div><h3>Programar personal</h3><p>Registra con anticipación a quienes no irán a su labor (ISEM, citaciones, manifestaciones…). En la hoja del lamparero salen en azul con su motivo y no cuentan como falta.</p></div></div>
+ $('#app').innerHTML=admDash(filas)+padronUI()+tareoUI()+admMovHTML()+`<div class="card vbox ad-prog"><div class="vbh"><span class="vbi" style="--c:#06B6D4">🗓</span><div><h3>Programar personal</h3><p>Registra con anticipación a quienes no irán a su labor (ISEM, citaciones, manifestaciones…). En la hoja del lamparero salen en azul con su motivo y no cuentan como falta.</p></div></div>
  <div class="two"><div><div class="lbl">Motivo</div><select class="sel" id="pm">${PROGM.map(m=>`<option>${m}</option>`).join('')}</select></div>
  <div><div class="lbl">Fecha y turno</div><select class="sel" id="pt">${TP.map(x=>`<option value="${kTurno(x)}" ${kTurno(x)===ADM.sel?'selected':''}>${x.dia} ${x.fecha} · ${x.turno==='N'?'🌙 Noche':'☀ Día'} · Guardia ${x.g||'?'}</option>`).join('')}</select></div></div>
  <div class="lbl">Trabajador · código, DNI o apellido</div><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pl" class="inp" autocomplete="off" placeholder="Ej.: 1044 · 41234567 · Huincho" style="width:320px;max-width:100%"><button class="btn" id="pa">Agregar</button></div><div class="who" id="pmsg"></div></div>
@@ -535,7 +535,7 @@ function vAdmReal(){
   catch(e){$('#pmsg').innerHTML='<div class="c p-r">No se pudo guardar. Revisa la señal e intenta de nuevo.</div>';$('#pa').disabled=false}};
  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const q=b.dataset.q.split('|'),l=+q[4];if(!confirm('¿Quitar la lámpara '+l+' de la programación?'))return;b.disabled=true;
   try{await admGuardar({fecha:q[0],g:q[1],turno:q[2]},q[3],T=>{T.prog=T.prog.filter(p=>!(p.l===l&&p.a!=='Distribución'))});vAdm();chrome()}catch(e){b.disabled=false;alert('No se pudo quitar. Intenta de nuevo.')}});
- if(ADM.lista===null)admCargar();try{bindAdmMov()}catch(e){console.error(e)}try{bindTareo()}catch(e){}}
+ if(ADM.lista===null)admCargar();try{bindAdmMov()}catch(e){console.error(e)}try{bindTareo()}catch(e){}try{bindPadron()}catch(e){}}
 /* ---------- BIENESTAR ---------- */
 async function recibidos(){const hoy=new Date(),fs=[0,1,2].map(k=>hoyStr(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-k)));let L=[];
  const D3=await cvaDias(fs,15000);const RR=fs.map(f=>D3[f]);RR.forEach(l=>{L=L.concat(l.map(x=>x.datos).filter(d=>d&&d.estado==='enviado'))});
@@ -702,9 +702,60 @@ const ymd=f=>{if(!f)return 0;const d=aFecha(f);return d.getFullYear()*10000+(d.g
 const sumaDias=(f,n)=>{const d=aFecha(f);return hoyStr(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
 const movId=()=>'M'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const usuarioNom=()=>{try{return titC(PA.eval('USER&&USER.nombre')||'')}catch(e){return''}};
+/* ---------- BASE DE PERSONAL DE ADMINISTRACIÓN (altas y estados) ---------- */
+let PADRON=null,__WSc=null;
+const nDni=v=>{const s=String(v==null?'':v).replace(/\D/g,'');return s?s.padStart(8,'0'):''};
+function WS(){const B=PA.eval('DATA').W||[];if(!PADRON)return B;const k=B.length+'|'+(PADRON.act||'');if(__WSc&&__WSc.k===k&&__WSc.B===B)return __WSc.r;
+ const E=PADRON.est||{},A=PADRON.alta||{},seen=new Set();const r=B.map(w=>{const d=nDni(w.d);if(d)seen.add(d);const x=d&&E[d];return x?Object.assign({},w,{e:x.e}):w});
+ Object.entries(A).forEach(([d,a])=>{if(seen.has(d)||!a.cl)return;const est=(E[d]&&E[d].e)||'ACTIVO';r.push({d,n:a.n,c:a.c||'',cl:String(a.cl),tp:a.tp||'',i:a.i||'',e:est,lu:(a.casa==='Acchilla'?'ACCHILLA':'JULCANI')+' - '+(a.c||''),ds:{gd:a.g||'',mi:a.casa==='Acchilla'?'ACCHILLA':'ESTELA',lb:'',es:'OPERATIVO'},alta:true})});
+ __WSc={k,B,r};return r}
+async function padGuardar(P){P.id='PADRON';P.l=0;P.fecha='MOV';P.guardia='PADRON';P.turno='0';P.casa='TODAS';P.estado='vigente';P.act=new Date().toISOString();
+ if(JSON.stringify(P).length>45000)throw new Error('La lista de cambios es demasiado grande para guardarla de una vez. Sube el archivo por partes (por casa o guardia).');
+ const r=await PA.api({a:'cvaGuardar',reg:P},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');PADRON=P;__WSc=null;try{delete PA.__cvaH.__MOV}catch(e){};return true}
+function padLeer(rows){let h=-1,map={};
+ for(let i=0;i<Math.min(rows.length,25);i++){const R=rows[i].map(x=>String(x||'').toUpperCase().trim());if(R.some(x=>/\bDNI\b|DOCUMENTO|N° DOC|NRO DOC/.test(x))&&R.some(x=>/NOMBRE|TRABAJADOR|COLABORADOR|APELLIDO/.test(x))){h=i;R.forEach((x,j)=>{const set=(k)=>{if(map[k]==null)map[k]=j};
+  if(/\bDNI\b|DOCUMENTO|N° DOC|NRO DOC/.test(x))set('dni');else if(/APELLIDOS? Y NOMBRES|NOMBRES? Y APELLIDOS|TRABAJADOR|COLABORADOR|NOMBRE COMPLETO/.test(x))set('n');else if(/APELLIDO/.test(x))set('ap');else if(/NOMBRE/.test(x))set('no');
+  else if(/C[OÓ]DIGO|L[AÁ]MPARA|FOTOCHECK/.test(x))set('cl');else if(/CARGO|OCUPACI|PUESTO/.test(x))set('c');else if(/GUARDIA|GDIA|GRUPO/.test(x))set('g');else if(/ESTADO|SITUACI|CONDICI/.test(x))set('e');
+  else if(/MINA|UNIDAD|ZONA|LUGAR|SEDE|CASA/.test(x))set('mina');else if(/^TIPO|CATEGOR/.test(x))set('tp');else if(/INGRESO/.test(x))set('i')});break}}
+ if(h<0||map.dni==null||(map.n==null&&map.ap==null&&map.no==null))throw new Error('No encuentro las columnas DNI y Apellidos y nombres en el archivo.');
+ const out=[];for(let i=h+1;i<rows.length;i++){const R=rows[i],d=nDni(R[map.dni]);if(!d||d.length>8)continue;
+  const n=map.n!=null?String(R[map.n]||''):[R[map.ap],R[map.no]].filter(Boolean).join(' ');if(!String(n).trim())continue;
+  const es=String(map.e!=null?R[map.e]:'').toUpperCase(),mi=String(map.mina!=null?R[map.mina]:'').toUpperCase();let ing=map.i!=null?R[map.i]:'';if(ing instanceof Date)ing=ing.toISOString().slice(0,10);
+  out.push({d,n:String(n).trim().toUpperCase(),c:String(map.c!=null?R[map.c]:'').trim(),cl:String(map.cl!=null?R[map.cl]:'').replace(/\D/g,''),g:String(map.g!=null?R[map.g]:'').toUpperCase().replace(/GUARDIA|GDIA|\s/g,'').slice(0,1),
+   e:/CES|RENUN|BAJA|LIQUID|DESVINC|RETIR|INACTIV|DESPED/.test(es)?'CESADO':'ACTIVO',eTxt:es,casa:/ACCHILLA/.test(mi)?'Acchilla':/ESTELA|JULCANI|ROSARIO/.test(mi)?'Julcani':'',tp:String(map.tp!=null?R[map.tp]:'').toUpperCase().slice(0,3),i:String(ing||'').slice(0,10)})}
+ return{filas:out,cols:Object.keys(map)}}
+function padDiff(F){const B=WS(),porD={};B.forEach(w=>{const d=nDni(w.d);if(d)porD[d]=w});const enArch=new Set(F.map(x=>x.d));
+ const nuevos=F.filter(x=>!porD[x.d]&&x.e==='ACTIVO'),cesar=F.filter(x=>porD[x.d]&&x.e==='CESADO'&&String(porD[x.d].e||'').toUpperCase().indexOf('CES')!==0),react=F.filter(x=>porD[x.d]&&x.e==='ACTIVO'&&String(porD[x.d].e||'').toUpperCase().indexOf('CES')===0);
+ const falta=B.filter(w=>{const d=nDni(w.d);return d&&!enArch.has(d)&&String(w.e||'').toUpperCase().indexOf('CES')!==0&&+w.cl&&casaDe(w)&&w.ds&&w.ds.gd});return{nuevos,cesar,react,falta,porD}}
+function padronUI(){const P=PADRON,lg=P&&P.log&&P.log[P.log.length-1];const pend=P?Object.values(P.alta||{}).filter(a=>!a.cl).length:0;
+ return `<div class="tr-box pd-box"><div><b>📤 Actualizar base de personal</b><div class="sm mu">Sube tu lista de personal en Excel (con DNI y apellidos y nombres; mejor si trae código, cargo, guardia, mina y estado). La app detecta el <b>personal nuevo</b> y los <b>cambios de estado</b> (cesados, renuncias, reingresos) y te muestra todo antes de aplicarlo.</div>${lg?`<div class="sm" style="margin-top:6px">🕘 Última actualización: <b>${esc(lg.f)}</b> por ${esc(lg.por)} · ${esc(lg.arch||'')} · ${lg.nuevos} nuevos, ${lg.cesar} cesados, ${lg.react} reingresos${pend?` · <b style="color:#B45309">${pend} nuevos sin código de lámpara</b>`:''}</div>`:''}</div><div class="tr-act"><label class="btn" style="cursor:pointer">📤 Subir Excel de personal<input type="file" id="pd-f" accept=".xlsx,.xls,.csv" hidden></label></div></div>`}
+function bindPadron(){const f=$('#pd-f');if(!f)return;f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;toast('⏳ Leyendo '+file.name+'…');
+ try{await cargaLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});let best=null;
+  for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});try{const x=padLeer(rows);if(!best||x.filas.length>best.filas.length)best=Object.assign(x,{hoja:sn})}catch(e){}}
+  if(!best)throw new Error('No encuentro las columnas DNI y Apellidos y nombres en ninguna hoja.');padPrevia(best,file.name)}catch(e){alert('⚠ '+e.message)}f.value=''}}
+function padPrevia(X,arch){const D=padDiff(X.filas);const sinCl=D.nuevos.filter(x=>!x.cl).length;const m=document.createElement('div');m.className='cm-modal';
+ const tb=(L,cols)=>L.length?`<div style="overflow:auto;max-height:260px"><table class="lt rp-t mv-t"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${L.slice(0,300).map(x=>`<tr>${cols.map(c=>`<td class="sm">${c[1](x)}</td>`).join('')}</tr>`).join('')}</table></div>${L.length>300?`<p class="sm mu">… y ${L.length-300} más</p>`:''}`:'<p class="sm mu">Ninguno.</p>';
+ const nm=x=>esc(titC(x.n)),cas=x=>x.casa?(x.casa==='Julcani'?'Estela':'Acchilla'):'<span style="color:#B45309">sin mina</span>';
+ m.innerHTML=`<div class="cm-box per-box"><div class="per-fh"><div><h2 style="margin:0">Revisar antes de aplicar</h2><div class="sm mu">${esc(arch)} · hoja ${esc(X.hoja)} · ${X.filas.length} trabajadores leídos · columnas: ${esc(X.cols.join(', '))}</div></div><button class="btn gh sm" id="pd-x">Cerrar ✕</button></div>
+ <div class="vkg ad-kg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${vz.kpi('🆕',D.nuevos.length,'Personal nuevo',sinCl?sinCl+' sin código de lámpara':'Con código','#16A34A')}${vz.kpi('🚪',D.cesar.length,'Pasan a cesado','Dejan de contar','#DC2626')}${vz.kpi('↩',D.react.length,'Reingresan','Vuelven a contar','#2563EB')}${vz.kpi('❔',D.falta.length,'No están en tu lista','Siguen activos (solo aviso)','#94A3B8')}</div>
+ <h3 style="margin:12px 0 6px">🆕 Personal nuevo</h3>${tb(D.nuevos,[['DNI',x=>esc(x.d)],['Apellidos y nombres',nm],['Código',x=>x.cl?'<b>'+x.cl+'</b>':'<span style="color:#B45309">falta</span>'],['Cargo',x=>esc(x.c)],['Guardia',x=>esc(x.g||'—')],['Casa',cas]])}
+ <h3 style="margin:12px 0 6px">🚪 Pasan a cesado</h3>${tb(D.cesar,[['DNI',x=>esc(x.d)],['Apellidos y nombres',nm],['Código',x=>esc(String(D.porD[x.d].cl||''))],['Estado en tu lista',x=>esc(x.eTxt)]])}
+ ${D.react.length?`<h3 style="margin:12px 0 6px">↩ Reingresan</h3>${tb(D.react,[['DNI',x=>esc(x.d)],['Apellidos y nombres',nm],['Estado en tu lista',x=>esc(x.eTxt||'ACTIVO')]])}`:''}
+ <details style="margin-top:10px"><summary class="sm" style="cursor:pointer">❔ ${D.falta.length} activos en la app que no aparecen en tu lista</summary>${tb(D.falta,[['Código',x=>'<b>'+x.cl+'</b>'],['Apellidos y nombres',x=>esc(titC(x.n))],['DNI',x=>esc(x.d||'')],['Casa · G',x=>(casaDe(x)==='Julcani'?'Estela':'Acchilla')+' · '+esc(String(PA.guardiaDe(x)||'').trim())]])}<label class="sm" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="pd-fc"> Marcarlos también como cesados</label></details>
+ ${sinCl?`<p class="sm" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;margin-top:10px">⚠ ${sinCl} nuevos no traen <b>código de lámpara</b>: quedan guardados y entran a la lista del lamparero cuando se les asigne código (o cuando el lamparero los registre con su DNI).</p>`:''}
+ <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="btn gh" id="pd-no">Cancelar</button><button class="btn" id="pd-ok">✔ Aplicar cambios</button></div></div>`;
+ document.body.appendChild(m);const cerrar=()=>m.remove();m.querySelector('#pd-x').onclick=cerrar;m.querySelector('#pd-no').onclick=cerrar;
+ m.querySelector('#pd-ok').onclick=async()=>{const b=m.querySelector('#pd-ok');b.disabled=true;b.textContent='⏳ Guardando…';
+  try{const P=JSON.parse(JSON.stringify(PADRON||{}));P.alta=P.alta||{};P.est=P.est||{};P.log=(P.log||[]).slice(-19);const hoy=hoyStr(new Date()),por=quien()+' · '+(PA.eval('USER&&USER.nombre')||'');
+   D.nuevos.forEach(x=>{P.alta[x.d]={n:x.n,c:x.c,cl:x.cl,g:x.g,casa:x.casa||'Julcani',tp:x.tp,i:x.i,f:hoy}});
+   D.cesar.forEach(x=>{P.est[x.d]={e:'CESADO',f:hoy,t:x.eTxt}});D.react.forEach(x=>{P.est[x.d]={e:'ACTIVO',f:hoy,t:x.eTxt}});
+   let nf=0;if(m.querySelector('#pd-fc')&&m.querySelector('#pd-fc').checked)D.falta.forEach(w=>{const d=nDni(w.d);if(d){P.est[d]={e:'CESADO',f:hoy,t:'No figura en la lista de Administración'};nf++}});
+   P.log.push({f:new Date().toLocaleString('es-PE'),por,arch,nuevos:D.nuevos.length,cesar:D.cesar.length+nf,react:D.react.length});
+   await padGuardar(P);cerrar();toast('✓ Base actualizada: '+D.nuevos.length+' nuevos, '+(D.cesar.length+nf)+' cesados');PER.cargado=0;cargarGuardia(true);render()}
+  catch(e){alert('⚠ '+e.message);b.disabled=false;b.textContent='✔ Aplicar cambios'}}}
 async function cargarMovs(force){if(!REAL)return MOVS;const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{}),c=C.__MOV;
- if(!force&&c&&Date.now()-c.t<20000){MOVS=c.r;return MOVS}
- if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const l=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(d=>d&&!d.anulado&&d.l);C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
+ if(!force&&c&&Date.now()-c.t<20000){MOVS=c.r;if(C.__PAD&&!PADRON)PADRON=C.__PAD;return MOVS}
+ if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const all=(r&&r.ok?r.lista:[]).map(x=>x.datos);const pd=all.filter(d=>d&&d.id==='PADRON').pop();if(pd){PADRON=pd;__WSc=null;C.__PAD=pd}const l=all.filter(d=>d&&!d.anulado&&d.l&&d.id!=='PADRON');C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
  MOVS=await P.__MOV;return MOVS}
 function movVig(l,f){f=f||S.fecha;const y=ymd(f);let best=null;for(const m of MOVS){if(+m.l!==+l)continue;if(ymd(m.desde)>y)continue;if(m.hasta&&ymd(m.hasta)<y)continue;if(!best||String(m.act)>String(best.act))best=m}return best}
 const movsDe=l=>MOVS.filter(m=>+m.l===+l).sort((a,b)=>ymd(b.desde)-ymd(a.desde));
@@ -723,11 +774,11 @@ function estInfo(l){const e=BASEO.est[l],mv=movVig(l),p=isProg(l);
  return{m:(p&&p.m)||'',hasta:'',o:p&&p.a==='Distribución'?'Distribución':''}}
 /* buscador de trabajadores: código, DNI o apellido (ambas casas) */
 function porDni(v){v=String(v||'').replace(/\D/g,'');if(v.length<7)return 0;for(const k in ALL){if(String(ALL[k].d||'').replace(/\D/g,'')===v)return +k}
- for(const w of (PA.eval('DATA').W||[])){if(String(w.d||'').replace(/\D/g,'')===v&&+w.cl)return +w.cl}return 0}
+ for(const w of (WS()||[])){if(String(w.d||'').replace(/\D/g,'')===v&&+w.cl)return +w.cl}return 0}
 function resolverTrab(v){v=String(v||'').trim();if(!v)return{};if(/^\d+$/.test(v)){if(v.length>=7){const l=porDni(v);return l?{l}:{err:'No encuentro ese DNI'}}return{l:+v}}
  const qq=v.toUpperCase();const m=Object.keys(ALL).map(Number).filter(l=>String(ALL[l].n||'').toUpperCase().includes(qq)).slice(0,6);return m.length?{sug:m}:{err:'No encuentro ese nombre'}}
 function buscarTrab(q,soloCasa){q=String(q||'').trim().toUpperCase();if(q.length<2)return[];const out=[];
- for(const w of (PA.eval('DATA').W||[])){const l=+w.cl;if(!l||String(w.e||'').toUpperCase().indexOf('CES')===0)continue;const c=casaDe(w);if(!c||(soloCasa&&c!==soloCasa))continue;
+ for(const w of (WS()||[])){const l=+w.cl;if(!l||String(w.e||'').toUpperCase().indexOf('CES')===0)continue;const c=casaDe(w);if(!c||(soloCasa&&c!==soloCasa))continue;
   if(String(l).startsWith(q)||String(w.d||'').startsWith(q)||String(w.n||'').toUpperCase().includes(q))out.push(w);if(out.length>=8)break}
  return out}
 /* formulario de registro (Administración y Bienestar) */
@@ -814,7 +865,7 @@ async function cargarPer(force){if(!force&&PER.cargado&&Date.now()-PER.cargado<6
  const pR=(async()=>{const c=C.__R90;if(!force&&c&&Date.now()-c.t<60000)return c.r;const r=await PA.api({a:'cvaLista',rango:{d:String(ymd(d0)),h:String(ymd(sumaDias(hoy,1)))}},60000);const l=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(Boolean);C.__R90={t:Date.now(),r:l};return l})();
  const pB=cvaDia('BASE',force?0:30000).then(L=>{BASES={};L.forEach(x=>{const d=x.datos;if(d&&d.base)BASES[d.casa]=d.base})});
  const [R]=await Promise.all([pR,pB,cargarMovs(force)]);PER.R=R;PER.cargado=Date.now()}
-function trabajadores(){return (PA.eval('DATA').W||[]).filter(w=>{const l=+w.cl;if(!l||String(w.e||'').toUpperCase().indexOf('CES')===0)return false;const c=casaDe(w);if(!c||!w.ds||!w.ds.gd)return false;if(esLampa(w)||esSup(w))return false;const B=BASES[c];if(B&&B.excl&&B.excl[l])return false;return true})}
+function trabajadores(){return (WS()||[]).filter(w=>{const l=+w.cl;if(!l||String(w.e||'').toUpperCase().indexOf('CES')===0)return false;const c=casaDe(w);if(!c||!w.ds||!w.ds.gd)return false;if(esLampa(w)||esSup(w))return false;const B=BASES[c];if(B&&B.excl&&B.excl[l])return false;return true})}
 function estadoEn(w,f){const l=+w.cl,c=casaDe(w),B=BASES[c]||{est:{},excl:{},incl:{}},e=(B.est||{})[l],ev=estVigEn(e,f);
  if(ev&&e.f===f&&e.u==='lampara')return{k:catTexto(e.m),t:e.m,h:e.hasta||'',o:'Lamparero (ese día)'};
  const mv=movVig(l,f);if(mv)return{k:catTexto(mv.m),t:mv.m,h:mv.hasta||'',o:mv.area+(mv.hoja?' · hoja N° '+mv.hoja:''),mv};
@@ -998,7 +1049,7 @@ function vAsis(){if(!PER.cargado){$('#app').innerHTML='<div class="card empty"><
  $('#as-n').onchange=()=>{ASI.n=+$('#as-n').value;if(ASI.n>90)ASI.n=90;render()};$('#as-c').onchange=()=>{ASI.casa=$('#as-c').value;render()};$('#as-g').onchange=()=>{ASI.g=$('#as-g').value;render()};
  if($('#as-mas'))$('#as-mas').onclick=()=>{ASI.lim+=120;render()};
  document.querySelectorAll('[data-ficha]').forEach(r=>r.onclick=()=>fichaTrab(+r.dataset.ficha));bindTareo()}
-async function fichaTrab(l){if(!PER.cargado){toast('⏳ Cargando…');await cargarPer()}const w=ALL[l]||(PA.eval('DATA').W||[]).find(x=>+x.cl===+l);if(!w)return;
+async function fichaTrab(l){if(!PER.cargado){toast('⏳ Cargando…');await cargarPer()}const w=ALL[l]||(WS()||[]).find(x=>+x.cl===+l);if(!w)return;
  const hoy=hoyStr(new Date()),e=estadoEn(w,hoy);const dias=[];for(let i=90;i>=0;i--){const f=sumaDias(hoy,-i);dias.push(f)}
  const info=dias.map(f=>{const a=asisEn(w,f);if(a)return{f,s:a.s,t:a.s==='asis'?'Asistió':a.s==='isem'?'ISEM (asistió)':a.s==='inj'?'Faltó sin justificar':a.s==='just'?'Faltó justificado · '+(a.mot||''):'Con motivo'};const x=estadoEn(w,f);return{f,s:x.k==='trab'?'prog':x.k==='libre'?'libre':'m:'+x.k,t:x.t+(x.k==='trab'?' (sin registro del lamparero)':'')}});
  const R=info.filter(x=>['asis','isem','inj','just'].includes(x.s));const asis=R.filter(x=>x.s==='asis'||x.s==='isem').length,inj=R.filter(x=>x.s==='inj').length,just=R.filter(x=>x.s==='just').length;
