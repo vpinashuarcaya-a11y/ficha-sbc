@@ -359,9 +359,9 @@ function cvaDia(f,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cv
  P[f]=PA.api({a:'cvaLista',fecha:f},30000).then(r=>{const l=(r&&r.ok?r.lista:[])||[];C[f]={t:Date.now(),r:l};delete P[f];return l}).catch(e=>{delete P[f];return c?c.r:[]});return P[f]}
 async function cvaDias(fs,maxAge){const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{}),hoy=hoyStr(new Date());
  const fresh=f=>{const c=C[f];const age=maxAge!=null?maxAge:(aFecha(f)<aFecha(hoy)?300000:20000);return c&&Date.now()-c.t<age};
- const pend=Object.values(P);if(pend.length)await Promise.all(pend).catch(()=>{});
+ const pend=fs.map(f=>P[f]).filter(Boolean);if(pend.length)await Promise.all(pend).catch(()=>{});
  const miss=fs.filter(f=>!fresh(f));
- if(miss.length){const key='M'+miss.join(',');if(!P[key])P[key]=PA.api({a:'cvaLista',fecha:miss[0],fechas:miss},60000).then(r=>{if(r&&r.ok){const g={};miss.forEach(f=>g[f]=[]);(r.lista||[]).forEach(x=>{const f=x.f||(x.datos&&x.datos.fecha);if(g[f])g[f].push(x)});miss.forEach(f=>C[f]={t:Date.now(),r:g[f]})}}).catch(()=>{}).finally(()=>{delete P[key];miss.forEach(f=>{if(P[f]&&P[f].__k===key)delete P[f]})});miss.forEach(f=>{if(!P[f]){const q=P[key].then(()=>(C[f]&&C[f].r)||[]);q.__k=key;P[f]=q}});await P[key]}
+ if(miss.length){const key='M'+miss.join(',');if(!P[key]){const ys=miss.filter(f=>/^\d\d\/\d\d\/\d{4}$/.test(f)).map(ymd),q=miss.length>4&&ys.length===miss.length?{a:'cvaLista',rango:{d:String(Math.min(...ys)),h:String(Math.max(...ys))}}:{a:'cvaLista',fecha:miss[0],fechas:miss};P[key]=PA.api(q,60000).then(r=>{if(r&&r.ok){const g={};miss.forEach(f=>g[f]=[]);(r.lista||[]).forEach(x=>{const f=(x.datos&&x.datos.fecha)||x.f;if(g[f])g[f].push(x)});miss.forEach(f=>C[f]={t:Date.now(),r:g[f]})}}).catch(()=>{}).finally(()=>{delete P[key];miss.forEach(f=>{if(P[f]&&P[f].__k===key)delete P[f]})})}miss.forEach(f=>{if(!P[f]){const q=P[key].then(()=>(C[f]&&C[f].r)||[]);q.__k=key;P[f]=q}});await P[key]}
  const out={};fs.forEach(f=>out[f]=(C[f]&&C[f].r)||[]);return out}
 const RANGO=()=>{const b=aFecha(S.fecha);return Array.from({length:31},(_,i)=>hoyStr(new Date(b.getFullYear(),b.getMonth(),b.getDate()-i)))};
 async function cargarLampAnt(){LASTLAMP={};const base=aFecha(S.fecha);const fs=[1,2,3,4,5,6].map(k=>hoyStr(new Date(base.getFullYear(),base.getMonth(),base.getDate()-k)));
