@@ -700,7 +700,7 @@ function vBSReal0(){
 setInterval(async()=>{try{if(!REAL||SPLIT()||document.hidden)return;if(!(S.tab==='BS'||S.tab==='REP'))return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
  const r={ok:true,lista:await cvaDia(S.fecha,7000)};const d=(r&&r.ok?r.lista:[]).map(x=>x.datos).filter(z=>z&&[z.fecha,z.guardia,z.turno,z.casa].join('|')===clave()).pop();
  if(d&&String(d.act||'')!==window._lastAct){window._lastAct=String(d.act||'');await restaurar()}else if(!S.enviado&&document.getElementById('bs-rec'))pintaRecibidos()}catch(e){}},10000);
-const SPLIT=()=>REAL&&!EMB&&(ROL==='bienestar'||ROL==='admin'||ROL==='administracion')&&(S.tab==='BS'||S.tab==='REP');
+const SPLIT=()=>REAL&&!EMB&&(ROL==='bienestar'||ROL==='admin'||ROL==='administracion'||ROL==='gerencia')&&(S.tab==='BS'||S.tab==='REP');
 function vSplit(){const key=[S.tab,S.fecha,S.g,S.turno].join('|'),rep=S.tab==='REP';
  if(window._spk===key&&document.getElementById('sp-grid')){if(rep)aplicarRV();return}window._spk=key;
  const q=c=>`control.html?embed=1&casa=${c}&tab=${S.tab}&f=${encodeURIComponent(S.fecha)}&g=${S.g}&t=${S.turno}&v=${Date.now()}`;
@@ -1298,7 +1298,7 @@ function vRep(){
   const blob=new Blob([doc],{type:'text/html'}),fn='REPORTE_AUSENTISMO_'+(S.fecha||'18/12/2026').replace(/\//g,'-')+'_G'+(S.g||'B')+(S.turno||'')+'_'+(S.casa||'')+'.html';
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:blob});return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}
-const TABS={lampara:['LAMP','GU'],bienestar:['BSM','BS','PER','ASIS','REP'],administracion:['ADM','GU','PER','ASIS','REP']};
+const TABS={gerencia:['REP','ASIS'],lampara:['LAMP','GU'],bienestar:['BSM','BS','PER','ASIS','REP'],administracion:['ADM','GU','PER','ASIS','REP']};
 if(REAL&&TABS[ROL]){const al=TABS[ROL];T.splice(0,T.length,...al.map(k=>T.find(x=>x[0]===k)).filter(Boolean));S.tab=al[0];document.getElementById('flow').style.display='none';const b=document.createElement('button');b.textContent='Salir';b.className='cx';b.style.cursor='pointer';b.onclick=()=>{if(confirm('¿Cerrar sesión?'))PA.salir()};window._salirBtn=b}
 if(REAL&&EMB){try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('cm-modal')){const fr=window.frameElement,pw=window.parent;if(!fr||!pw)return;const top=Math.max(0,-fr.getBoundingClientRect().top);n.style.position='absolute';n.style.inset='auto';n.style.left='0';n.style.right='0';n.style.top=top+'px';n.style.height=Math.min(pw.innerHeight,document.body.scrollHeight)+'px'}}))).observe(document.body,{childList:true})}catch(e){}document.body.classList.add('emb');S.casa=QP.get('casa')||'Julcani';S.fecha=QP.get('f')||hoyStr(new Date());S.g=QP.get('g')||'A';S.turno=QP.get('t')||'N';S.tab=QP.get('tab')||'BS';$('#app').innerHTML='<div class="card empty"><div style="font-size:34px">⏳</div><h2>Cargando…</h2></div>';(async()=>{try{cvaDias([S.fecha,'BASE'],8000).then(()=>cvaDias(RANGO())).catch(()=>{})}catch(e){}try{await cargarBase()}catch(e){}try{cargarGuardia();ctxReal();render()}catch(e){}try{await restaurar()}catch(e){}try{render()}catch(e){}})()}
 else if(REAL){$('#subt').textContent='Alerta SBC · COPSEM · U.M. Julcani · piloto con datos reales';S.casa=(()=>{try{return /ACCHILLA/i.test(String(PA.eval('USER&&USER.dni')||''))?'Acchilla':'Julcani'}catch(e){return'Julcani'}})();[S.fecha,S.g,S.turno]=turnoDefault();cargarGuardia();ctxReal();render();

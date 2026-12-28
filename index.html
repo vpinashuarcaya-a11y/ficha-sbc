@@ -126,6 +126,8 @@ body.es-ger:not(.wide) #app{max-width:1280px;padding-bottom:20px}
 #aus-root .au-g{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px}
 #aus-root .au-g.on{border:2px solid var(--g)}
 @media(max-width:640px){#aus-root .au-gs{grid-template-columns:1fr}}
+body.es-ger.ger-cva #v-aus{display:none!important}body.es-ger.ger-cva #v-cva{display:block!important}body.es-ger #cva-aviso{display:none!important}#ger-volver{display:none}body.es-ger.ger-cva #ger-volver{display:flex}#ger-volver{position:sticky;top:0;z-index:50;align-items:center;gap:8px;background:#14284B;color:#fff;padding:10px 14px;font-weight:700;border:0;width:100%;font:inherit;font-size:14.5px;cursor:pointer}
+#aus-root .au-cva{display:block;width:100%;text-align:left;margin-top:12px;background:linear-gradient(135deg,#F2B632,#F7CF6A);color:#14284B;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}#aus-root .au-cva span{display:block;font-size:12.5px;font-weight:500;margin-top:3px;opacity:.85}
 </style>
 <style>
 :root{
@@ -780,7 +782,7 @@ body.wide.vcum #v-ficha{display:none}body.wide #v-cum.on{grid-column:2 / 4}body.
 
 <!-- ================= FICHA ================= -->
 <section class="vista" id="v-aus"><div id="aus-root"></div></section>
-<section class="vista" id="v-cva"><div id="cva-aviso" style="padding:8px 12px 0;font-size:13px;color:var(--mu)">🧪 <b>Control y Validación de Ausentismo</b> · piloto con datos reales, solo lo ves tú (administrador). Lo que se marca se guarda en el servidor.</div><iframe id="cva-fr" title="Control y Validación de Ausentismo" style="width:100%;height:calc(100vh - 110px);min-height:600px;border:0;display:block"></iframe></section>
+<section class="vista" id="v-cva"><button id="ger-volver" onclick="volverTableroGer()">← Volver al tablero de ausentismo</button><div id="cva-aviso" style="padding:8px 12px 0;font-size:13px;color:var(--mu)">🧪 <b>Control y Validación de Ausentismo</b> · piloto con datos reales, solo lo ves tú (administrador). Lo que se marca se guarda en el servidor.</div><iframe id="cva-fr" title="Control y Validación de Ausentismo" style="width:100%;height:calc(100vh - 110px);min-height:600px;border:0;display:block"></iframe></section>
 <section class="vista" id="v-ficha"></section>
 
 <div id="banda-vista" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:60;background:var(--ambar);color:#2b1d00;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:0 0 12px 12px;box-shadow:var(--sombra);display:flex;gap:10px;align-items:center"><span id="bv-t">Vista del Ing. Arias</span><button onclick="cambiarVista()" style="background:#2b1d00;color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700">Volver a Admin</button></div>
@@ -2358,7 +2360,7 @@ $('#f-cambio').addEventListener('submit',async e=>{
 const pila=n=>{const t=(n||'').split(' ');return tit(t[2]||t[0]||'')};
 const trato=c=>{const u=norm(c);return /INGENIER/.test(u)?'Ing. ':/PSICOLOG/.test(u)?'Ps. ':''};
 function aplicarUsuario(){
-  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('es-lamp',ESCVA());document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!$('#v-aus').classList.contains('on'))ir('aus');
+  ADMIN=USER&&USER.rol==='admin'&&!VISTA_SEG;document.body.classList.toggle('es-admin',!!ADMIN);document.body.classList.toggle('es-jefe',ESJEFE());document.body.classList.toggle('es-ger',ESGER());document.body.classList.toggle('es-lamp',ESCVA());document.body.classList.toggle('ver-aus',!!(ESGER()||(USER&&USER.rol==='admin')));if(ESGER()&&!document.body.classList.contains('ger-cva')&&!$('#v-aus').classList.contains('on'))ir('aus');
   const bv=$('#banda-vista');if(bv)bv.hidden=!VISTA_SEG;
   $('#yo-ini').textContent=USER?ini(USER.nombre):'··';$('#yo-ini2').textContent=$('#yo-ini').textContent;$('#yo-n2').textContent=USER?pila(USER.nombre):'Mi cuenta';
   $('#saludo').textContent=USER?`Hola, ${trato(USER.cargo)}${pila(USER.nombre)}`:'¿A quién buscar hoy?';
@@ -2690,6 +2692,7 @@ function pintarAus0(){
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div><button class="au-chip${AU_PEND?' au-new':''}" onclick="actualizarTodo()" aria-label="Actualizar datos">${AU_PEND?'<span class="au-dot"></span> Datos nuevos · Actualizar':'⟳ Actualizar'}</button>${ESGER()?'<button class="au-chip" onclick="menuUsuario()">Mi cuenta</button>':''}</div>
   <div style="margin-top:12px;font-size:14.5px">👋 ${auSaludo()}, <b>${esc(auNombre())}</b>${ESGER()&&!auUniv()?(USER.rol==='gerencia'?' · '+esc(tit(USER.cargo||'')):' · Jefe de Obra'):''}</div>
   <h2>Ausentismo diario del personal</h2><div class="s">Fuente: casa de lámparas + ${esc(DATA.AUS.base||'distribución de personal')}</div>
+  ${ESGER()&&!auUniv()?'<button class="au-cva" onclick="verControlGer()">📋 <b>Reporte general · Control y Validación de Ausentismo</b><span>Lo que registran Bienestar, Administración y casa de lámparas, con alertas por faltas seguidas</span></button>':''}
   ${auTurnBtns(D)}<div class="au-chips"><select id="au-dia" aria-label="Fecha">${dias}</select><span class="au-chip">Datos de: ${gr.map(g=>'Gdia '+g+' '+esc(D.rep[g]._f.slice(0,5))+' '+esc((D.rep[g]._t||'').toLowerCase())).join(' · ')||'ninguna guardia'}</span></div></div>`;
   h+=auGuardias(D);
   if(!gr.length){R.innerHTML=h+`<div class="au-card"><b>Todavía no hay reporte para esta vista.</b><div class="au-hs" style="margin-top:4px">Cuando llegue el memorando de casa de lámparas de las guardias en mina, aparecerá aquí. Puedes elegir «Último reporte de cada guardia» en el selector de arriba.</div></div>`;$('#au-dia').onchange=e=>{AUV.dia=e.target.value;AUV.sel=null;pintarAus()};R.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{AUV.dia=b.dataset.tt;AUV.sel=null;pintarAus()});R.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{AUV.det=AUV.det===b.dataset.det?null:b.dataset.det;pintarAus();const p=document.getElementById('au-detp');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})});R.querySelectorAll('[data-detx]').forEach(b=>b.onclick=()=>{AUV.det=null;pintarAus()});return}
@@ -2790,6 +2793,8 @@ function auDetalle(){const[g,a]=AUV.sel.split('|'),v=AUV.vista,gs=g==='T'?auGs()
   if(v==='Consolidado'){const zz=['Acchilla','Estela','Superficie'].map(z=>[z,autot(gs.map(x=>aucell(x,z,a==='*'?null:a)))]).filter(x=>x[1].pr);
     if(zz.length>1)h+=`<div style="margin-top:14px;font-weight:700;font-size:14px">¿Qué mina tuvo más personal fuera de operación?</div>`+zz.map(([z,t])=>{const pp=t.t*100/t.pr,q=ausem(pp);return `<div style="display:grid;grid-template-columns:95px minmax(0,1fr) 140px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--ln);font-size:14px"><b>${z}</b><div style="height:10px;background:#fff;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,pp*4)}%;background:${q.c}"></i></div><span style="text-align:right">${t.t} de ${t.pr} · <b style="color:${q.t}">${aufx(pp)}%</b> ${q.e}</span></div>`}).join('')}
   return h+'</div>'}
+function verControlGer(){document.body.classList.add('ger-cva');ir('cva')}
+function volverTableroGer(){document.body.classList.remove('ger-cva');ir('aus')}
 function auBienvenida(){if(!ESGER())return;try{if(sessionStorage.getItem('au_wel'))return;sessionStorage.setItem('au_wel','1')}catch(e){}
   const w=document.createElement('div');w.className='au-wel';w.innerHTML=`<div class="in">${AU_LOGO(84)}<div class="wm">Alerta <span>SBC</span></div><h2>${auSaludo()}, ${esc(auNombre())}</h2><p>Este es el tablero de ausentismo diario de COPSEM.<br>Aquí verá cuántos trabajadores no estuvieron en la operación, en qué actividad, mina y guardia, y por qué.</p><button>Ver el tablero</button></div>`;
   document.body.appendChild(w);const c=()=>{w.classList.add('out');setTimeout(()=>w.remove(),700)};w.querySelector('button').onclick=c;setTimeout(c,7000)}
