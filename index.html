@@ -128,6 +128,7 @@ body.es-ger:not(.wide) #app{max-width:1280px;padding-bottom:20px}
 @media(max-width:640px){#aus-root .au-gs{grid-template-columns:1fr}}
 body.es-ger.ger-cva #v-aus{display:none!important}body.wide.es-ger.ger-cva #app{grid-template-columns:1fr!important;max-width:none!important}body.wide.es-ger.ger-cva #v-cva.on{grid-column:1 / -1!important;border-right:0}body.es-ger.ger-cva #v-cva{display:block!important}body.es-ger #cva-aviso{display:none!important}#ger-volver{display:none}body.es-ger.ger-cva #ger-volver{display:flex}#ger-volver{position:sticky;top:0;z-index:50;align-items:center;gap:8px;background:#14284B;color:#fff;padding:10px 14px;font-weight:700;border:0;width:100%;font:inherit;font-size:14.5px;cursor:pointer}
 #aus-root .au-cva{display:block;width:100%;text-align:left;margin-top:12px;background:linear-gradient(135deg,#F2B632,#F7CF6A);color:#14284B;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}#aus-root .au-cva span{display:block;font-size:12.5px;font-weight:500;margin-top:3px;opacity:.85}
+.scn{position:fixed;inset:0;z-index:9999;background:#0B1A33;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}.scn-t{padding:12px 16px 8px}.scn-t b{display:block;font-size:17px}.scn-t span{font-size:14px;color:#C9D6EA}.scn-m{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}.scn-m.r{display:block;overflow:auto;padding:8px;text-align:center}.scn-m.r canvas{max-width:100%;height:auto;background:#fff}.scn-w{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}.scn-w>canvas:first-child{width:100%;height:100%;display:block}.scn-w svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.scn-l{display:none;position:absolute;top:6px;width:120px;height:120px;border-radius:50%;border:3px solid #F2B632;pointer-events:none}.scn-a{margin:0 12px 8px;background:#FFF4D6;color:#6B4A00;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px}.scn-b,.scn-c{display:flex;gap:8px;padding:10px 12px}.scn-c{padding-bottom:0;justify-content:center}.scn-b button{flex:1;min-height:50px;border-radius:12px;border:1px solid #5A7299;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.scn-b button.p{background:#F2B632;border-color:#F2B632;color:#14284B}.scn-c button{min-height:42px;padding:0 16px;border-radius:21px;border:1px solid #5A7299;background:transparent;color:#C9D6EA;font:inherit;font-size:14px;cursor:pointer}.scn-c button.on{background:#fff;color:#14284B;border-color:#fff;font-weight:700}.as-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.as-dos .as-foto{margin-top:10px}
 </style>
 <style>
 :root{
@@ -2626,7 +2627,86 @@ function asisCD(){const now=new Date(),c=asisCorte(now),ms=c.t-now,s=Math.max(0,
   return `<div style="background:${k[0]};color:${k[1]};border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:180px"><b style="font-size:15px">⏰ Cierre de envío: ${c.txt}</b><div style="font-size:13px">${k[2]}. Las hojas se procesan a las 9:00 a.m. y 9:00 p.m.</div></div><div style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px">${p(hh)}:${p(mm)}:${p(ss)}</div></div>`}
 function asisHoy(){const d=HOY,p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function asisDef(){const h=new Date().getHours(),noche=h>=18||h<6;const k=noche?'TN':'TD';const g=['A','B','C'].find(x=>{const t=turnoDe(x);return t&&t.k===k})||'';return {g,t:noche?'Noche':'Día'}}
-function asisComp(f){return new Promise(ok=>{const img=new Image();img.onload=()=>{const m=1800,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>ok('');img.src=URL.createObjectURL(f)})}
+/* ---------- ESCÁNER DE HOJAS (dentro de la app): bordes, enderezar, quitar sombras, aviso de foto borrosa ---------- */
+const SCN={MAX:2600,PESO:1500000};
+function scnCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+function scnReduce(src,max){const sc=Math.min(1,max/Math.max(src.width,src.height));const c=scnCanvas(src.width*sc,src.height*sc);const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c}
+function scnCargar(f){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{ok(scnReduce(img,3600))}catch(e){ko(e)}URL.revokeObjectURL(u)};img.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('imagen'))};img.src=u})}
+function scnJpg(c){let q=.86,u=c.toDataURL('image/jpeg',q);while(u.length*.75>SCN.PESO&&q>.5){q-=.08;u=c.toDataURL('image/jpeg',q)}return u}
+function scnGris(c){const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,n=c.width*c.height,g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;return g}
+function scnBlur(a,w,h,r){const t=new Float32Array(w*h),o=new Float32Array(w*h),k=2*r+1;
+  for(let y=0;y<h;y++){let s=0;for(let x=-r;x<=r;x++)s+=a[y*w+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){t[y*w+x]=s/k;s+=a[y*w+Math.min(w-1,x+r+1)]-a[y*w+Math.max(0,x-r)]}}
+  for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/k;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}return o}
+function scnArea(q){let a=0;for(let i=0;i<4;i++){const p=q[i],n=q[(i+1)%4];a+=p[0]*n[1]-n[0]*p[1]}return a/2}
+function scnConvexo(q){for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0)return false}return true}
+/* busca la zona clara más grande (el papel) y toma sus 4 esquinas; devuelve null si no es confiable */
+function scnBordes(src){const c=scnReduce(src,420),w=c.width,h=c.height,g=scnBlur(scnGris(c),w,h,3),n=w*h,H=new Array(256).fill(0);
+  for(let i=0;i<n;i++)H[g[i]|0]++;let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0,T=128;
+  for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*H[i];const v=wB*wF*Math.pow(sB/wB-(sum-sB)/wF,2);if(v>best){best=v;T=i}}
+  const vis=new Uint8Array(n),cola=new Int32Array(n);let top=null;
+  for(let s=0;s<n;s++){if(vis[s]||g[s]<=T)continue;let a=0,b=0;cola[b++]=s;vis[s]=1;const e={n:0,q:[[1e9,0,0],[-1e9,0,0],[-1e9,0,0],[1e9,0,0]]};
+    while(a<b){const i=cola[a++],x=i%w,y=(i/w)|0;e.n++;const S=x+y,D=x-y;if(S<e.q[0][0])e.q[0]=[S,x,y];if(D>e.q[1][0])e.q[1]=[D,x,y];if(S>e.q[2][0])e.q[2]=[S,x,y];if(D<e.q[3][0])e.q[3]=[D,x,y];
+      if(x>0&&!vis[i-1]&&g[i-1]>T){vis[i-1]=1;cola[b++]=i-1}if(x<w-1&&!vis[i+1]&&g[i+1]>T){vis[i+1]=1;cola[b++]=i+1}if(y>0&&!vis[i-w]&&g[i-w]>T){vis[i-w]=1;cola[b++]=i-w}if(y<h-1&&!vis[i+w]&&g[i+w]>T){vis[i+w]=1;cola[b++]=i+w}}
+    if(!top||e.n>top.n)top=e}
+  if(!top)return null;const q=top.q.map(p=>[p[1],p[2]]),A=scnArea(q);
+  if(A<n*.2||!scnConvexo(q)||top.n/A<.72||top.n/A>1.18)return null;
+  return q.map(p=>[(p[0]+.5)/w,(p[1]+.5)/h])}
+function scnHomo(d,s){const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=d[i],[u,v]=s[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+  for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[B[i],B[p]]=[B[p],B[i]];if(Math.abs(A[i][i])<1e-12)return null;for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let k=i;k<8;k++)A[r][k]-=f*A[i][k];B[r]-=f*B[i]}}return B.map((b,i)=>b/A[i][i])}
+function scnEnderezar(src,q){const P=q.map(p=>[p[0]*(src.width-1),p[1]*(src.height-1)]),D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let w=Math.max(D(P[0],P[1]),D(P[3],P[2])),h=Math.max(D(P[0],P[3]),D(P[1],P[2]));const sc=Math.min(1,SCN.MAX/Math.max(w,h));w=Math.max(20,Math.round(w*sc));h=Math.max(20,Math.round(h*sc));
+  const m=scnHomo([[0,0],[w-1,0],[w-1,h-1],[0,h-1]],P);if(!m)return scnReduce(src,SCN.MAX);
+  const W=src.width,Hh=src.height,I=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,Hh).data,c=scnCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true}),O=g.createImageData(w,h),o=O.data;
+  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=4){const z=m[6]*x+m[7]*y+1;let u=(m[0]*x+m[1]*y+m[2])/z,v=(m[3]*x+m[4]*y+m[5])/z;u=u<0?0:u>W-1.001?W-1.001:u;v=v<0?0:v>Hh-1.001?Hh-1.001:v;
+    const a=u|0,b=v|0,fx=u-a,fy=v-b,i=(b*W+a)*4,j=i+W*4;for(let t=0;t<3;t++)o[k+t]=(I[i+t]*(1-fx)+I[i+4+t]*fx)*(1-fy)+(I[j+t]*(1-fx)+I[j+4+t]*fx)*fy;o[k+3]=255}
+  g.putImageData(O,0,0);return c}
+/* divide cada punto entre el brillo del papel alrededor: desaparecen las sombras y la letra queda oscura */
+function scnMejorar(src){const w=src.width,h=src.height,c=scnCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);const im=g.getImageData(0,0,w,h),d=im.data;
+  const s=scnReduce(src,260),sw=s.width,sh=s.height,gr=scnGris(s);let fo=new Float32Array(gr);const R=5;
+  const mx=new Float32Array(sw*sh);for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let v=0;for(let k=-R;k<=R;k++){const a=gr[y*sw+Math.min(sw-1,Math.max(0,x+k))];if(a>v)v=a}mx[y*sw+x]=v}
+  for(let x=0;x<sw;x++)for(let y=0;y<sh;y++){let v=0;for(let k=-R;k<=R;k++){const a=mx[Math.min(sh-1,Math.max(0,y+k))*sw+x];if(a>v)v=a}fo[y*sw+x]=v}
+  fo=scnBlur(scnBlur(fo,sw,sh,6),sw,sh,6);const L=new Float32Array(256*4);
+  for(let y=0,k=0;y<h;y++){const v=Math.min(sh-1.001,y*sh/h),b=v|0,fy=v-b,b2=Math.min(sh-1,b+1);for(let x=0;x<w;x++,k+=4){const u=Math.min(sw-1.001,x*sw/w),a=u|0,fx=u-a,a2=Math.min(sw-1,a+1);
+    const f=Math.max(40,(fo[b*sw+a]*(1-fx)+fo[b*sw+a2]*fx)*(1-fy)+(fo[b2*sw+a]*(1-fx)+fo[b2*sw+a2]*fx)*fy);
+    for(let t=0;t<3;t++){let z=d[k+t]/f;z=(z-.28)/(.9-.28);z=z<0?0:z>1?1:z;d[k+t]=255*Math.pow(z,1.15)}}}
+  g.putImageData(im,0,0);return c}
+/* nitidez (bordes de la letra) y luz de la foto */
+function scnCalidad(c){const s=scnReduce(c,1600),w=s.width,h=s.height,g=scnGris(s);let luz=0;for(let i=0;i<g.length;i+=7)luz+=g[i];luz/=Math.ceil(g.length/7);
+  const v=[];for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){const i=y*w+x;v.push(Math.max(Math.abs(g[i+1]-g[i-1]),Math.abs(g[i+w]-g[i-w])))}v.sort((a,b)=>a-b);
+  const al=v.slice(Math.floor(v.length*.985)),nit=al.reduce((a,b)=>a+b,0)/al.length/Math.max(40,luz)*100;return {luz,nit,px:Math.max(c.width,c.height)}}
+function scnAviso(k){if(k.luz<75)return 'La foto salió muy oscura. Tómala de nuevo con más luz.';if(k.nit<SCN.NIT)return 'La letra salió borrosa. Tómala de nuevo sin mover el celular.';if(k.px<1100)return 'La hoja se ve muy pequeña. Acércate más y tómala de nuevo.';return ''}
+SCN.NIT=30;
+/* pantalla del escáner: devuelve la hoja lista, 'otra' para repetir la foto o null si se cancela */
+function scnAbrir(src){return new Promise(fin=>{let cv=src,q=scnBordes(cv),auto=!!q;const ini=()=>[[.04,.04],[.96,.04],[.96,.96],[.04,.96]];if(!q)q=ini();
+  const M=document.createElement('div');M.className='scn';M.setAttribute('role','dialog');M.setAttribute('aria-modal','true');M.setAttribute('aria-label','Escanear hoja');document.body.appendChild(M);const ov=document.body.style.overflow;document.body.style.overflow='hidden';
+  const cerrar=r=>{window.removeEventListener('resize',aj);document.body.style.overflow=ov;M.remove();fin(r)};let aj=()=>{};
+  const paso1=()=>{M.innerHTML=`<div class="scn-t"><b>1 de 2 · Ajusta los bordes</b><span>${auto?'Encontré la hoja. Si un borde no calza, mueve el círculo.':'No encontré los bordes. Mueve los 4 círculos a las esquinas de la hoja.'}</span></div><div class="scn-m"><div class="scn-w"></div></div><div class="scn-b"><button data-x="no">Cancelar</button><button data-x="gi">⟳ Girar</button><button data-x="si" class="p">Continuar</button></div>`;
+    const W=M.querySelector('.scn-w'),vis=scnReduce(cv,1400);W.appendChild(vis);const NS='http://www.w3.org/2000/svg',S=document.createElementNS(NS,'svg');W.appendChild(S);const lupa=scnCanvas(120,120);lupa.className='scn-l';W.appendChild(lupa);let bw=1,bh=1;
+    const pinta=()=>{const p=q.map(a=>[a[0]*bw,a[1]*bh]);S.setAttribute('viewBox',`0 0 ${bw} ${bh}`);S.innerHTML=`<path d="M0 0H${bw}V${bh}H0Z M${p.map(a=>a.join(' ')).join('L')}Z" fill="rgba(6,18,38,.5)" fill-rule="evenodd"/><path d="M${p.map(a=>a.join(' ')).join('L')}Z" fill="none" stroke="#F2B632" stroke-width="3"/>`+p.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="13" fill="rgba(242,182,50,.35)" stroke="#fff" stroke-width="3"/>`).join('')};
+    aj=()=>{const m=M.querySelector('.scn-m');if(!m)return;const r=Math.min((m.clientWidth-32)/vis.width,(m.clientHeight-32)/vis.height);bw=Math.round(vis.width*r);bh=Math.round(vis.height*r);W.style.width=bw+'px';W.style.height=bh+'px';pinta()};aj();window.addEventListener('resize',aj);
+    let ac=-1;const pos=e=>{const r=W.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
+    const zoom=p=>{const g=lupa.getContext('2d'),z=Math.max(cv.width,cv.height)*.05;g.fillStyle='#000';g.fillRect(0,0,120,120);g.drawImage(cv,p[0]*cv.width-z,p[1]*cv.height-z,z*2,z*2,0,0,120,120);g.strokeStyle='#F2B632';g.lineWidth=2;g.beginPath();g.moveTo(60,42);g.lineTo(60,78);g.moveTo(42,60);g.lineTo(78,60);g.stroke();lupa.style.display='block';lupa.style.left=p[0]<.5?'auto':'6px';lupa.style.right=p[0]<.5?'6px':'auto'};
+    W.onpointerdown=e=>{const p=pos(e);let mj=1e9;q.forEach((a,i)=>{const d=Math.hypot((a[0]-p[0])*bw,(a[1]-p[1])*bh);if(d<mj){mj=d;ac=i}});if(mj>70){ac=-1;return}e.preventDefault();try{W.setPointerCapture(e.pointerId)}catch(_){}zoom(q[ac])};
+    W.onpointermove=e=>{if(ac<0)return;const a=q.map(x=>x.slice());a[ac]=pos(e);if(scnConvexo(a)){q=a;pinta();zoom(q[ac])}};W.onpointerup=W.onpointercancel=()=>{ac=-1;lupa.style.display='none'};
+    M.querySelector('[data-x=no]').onclick=()=>cerrar(null);
+    M.querySelector('[data-x=gi]').onclick=()=>{const c=scnCanvas(cv.height,cv.width),g=c.getContext('2d',{willReadFrequently:true});g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(cv,0,0);cv=c;const n=q.map(p=>[1-p[1],p[0]]);q=[n[3],n[0],n[1],n[2]];window.removeEventListener('resize',aj);paso1()};
+    M.querySelector('[data-x=si]').onclick=()=>{window.removeEventListener('resize',aj);M.innerHTML='<div class="scn-t"><b>Preparando la hoja…</b><span>Enderezando y quitando sombras</span></div>';setTimeout(()=>{try{paso2()}catch(e){console.log('escáner',e);cerrar({u:scnJpg(scnReduce(cv,SCN.MAX))})}},60)}};
+  const paso2=()=>{const rec=scnEnderezar(cv,q),av=scnAviso(scnCalidad(rec)),mej=scnMejorar(rec);let lim=true;
+    const v=()=>{M.innerHTML=`<div class="scn-t"><b>2 de 2 · ¿Se lee bien?</b><span>Revisa que se lean los nombres y las labores.</span></div>${av?`<div class="scn-a" role="alert">⚠ ${av}</div>`:''}<div class="scn-m r"></div><div class="scn-c"><button data-x="li" aria-pressed="${lim}" class="${lim?'on':''}">Sin sombras</button><button data-x="or" aria-pressed="${!lim}" class="${lim?'':'on'}">Foto original</button></div><div class="scn-b"><button data-x="vo">← Bordes</button><button data-x="ot" class="${av?'p':''}">📷 Otra foto</button><button data-x="ok" class="${av?'':'p'}">✔ Usar esta</button></div>`;
+      M.querySelector('.scn-m').appendChild(lim?mej:rec);M.querySelector('[data-x=li]').onclick=()=>{lim=true;v()};M.querySelector('[data-x=or]').onclick=()=>{lim=false;v()};M.querySelector('[data-x=vo]').onclick=paso1;M.querySelector('[data-x=ot]').onclick=()=>cerrar('otra');M.querySelector('[data-x=ok]').onclick=()=>cerrar({u:scnJpg(lim?mej:rec)})};v()};
+  paso1()})}
+let SCN_PDF=null;
+function scnPdfLib(){return SCN_PDF||(SCN_PDF=new Promise((ok,ko)=>{const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',s=document.createElement('script');s.src=b+'pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{SCN_PDF=null;s.remove();ko(new Error('No se pudo abrir el lector de PDF. Revisa tu señal e intenta de nuevo.'))};document.head.appendChild(s)}))}
+/* convierte cada página del PDF (CamScanner u otro) en una hoja */
+async function scnPdf(f,cupo){const L=await scnPdfLib();let D;try{D=await L.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise}catch(e){throw new Error(e&&e.name==='PasswordException'?'Ese PDF tiene contraseña. Guárdalo sin contraseña y súbelo de nuevo.':'No se pudo leer ese PDF. Vuelve a guardarlo e intenta de nuevo.')}
+  const out=[],n=Math.min(D.numPages,cupo);for(let i=1;i<=n;i++){cargando(`Leyendo PDF · hoja ${i} de ${n}…`);const p=await D.getPage(i),b=p.getViewport({scale:1}),vp=p.getViewport({scale:SCN.MAX/Math.max(b.width,b.height)}),c=scnCanvas(vp.width,vp.height),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:vp}).promise;out.push(scnJpg(c));c.width=1}
+  const tot=D.numPages;D.destroy();return {out,tot}}
+async function asisEscanear(fs){for(const f of fs){if(ASIS.fotos.length>=10)break;let c;cargando('Abriendo la foto…');try{c=await scnCargar(f)}catch(e){cargando(false);toast('No se pudo abrir esa foto. Tómala de nuevo.');continue}cargando(false);const r=await scnAbrir(c);if(r==='otra'){pintarAus();const i=$('#as-in');if(i)i.click();return}if(r&&r.u)ASIS.fotos.push(r.u)}pintarAus()}
+async function asisArchivos(fs){let msg='';try{for(const f of fs){const cupo=10-ASIS.fotos.length;if(cupo<=0){msg='Solo se pueden enviar 10 hojas. Las demás no se agregaron.';break}
+    if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){cargando('Leyendo PDF…');const r=await scnPdf(f,cupo);ASIS.fotos.push(...r.out);if(r.tot>r.out.length)msg=`El PDF tiene ${r.tot} hojas y solo entraron ${r.out.length}. El máximo es 10 por envío.`}
+    else if(/^image\//.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name)){cargando('Abriendo imagen…');ASIS.fotos.push(scnJpg(scnReduce(await scnCargar(f),SCN.MAX)))}
+    else msg='Ese archivo no sirve. Sube un PDF o una imagen.'}}catch(e){msg=e&&e.message&&e.message!=='imagen'?e.message:'No se pudo abrir ese archivo. Sube un PDF o una imagen JPG.'}
+  cargando(false);pintarAus();if(msg&&$('#as-err'))$('#as-err').textContent=msg}
 const ASIS_EST={PENDIENTE:['⏳ Recibida · por procesar','#FFF4D6','#7A5A00'],PROCESADO:['✅ Procesada','#E3F4E8','#1E7B3C'],OBSERVADO:['⚠ Observada','#FDE5E2','#A93226']};
 function asisFila(r){const e=ASIS_EST[r.e]||[esc(r.e||''),'#eee','#333'];const f=String(r.f||'').split('-').reverse().join('/');
   return `<div class="as-row"><div class="x"><b>${esc(f)} · Guardia ${esc(r.g)} · ${esc(r.t||'')}</b><div class="au-hs">${esc(r.z||'')}${r.nv?' '+esc(r.nv):''}${r.j?' · Jefe: '+esc(r.j):''}${r.p?' · '+esc(r.p)+' presentes':''} · ${r.n} hoja${r.n===1?'':'s'}</div></div><span class="as-st" style="background:${e[1]};color:${e[2]}">${e[0]}</span><button class="as-ver" data-asv="${esc(r.id)}">${ASIS.ver===r.id?'Ocultar':'Ver hojas'}</button></div>${ASIS.ver===r.id?`<div class="as-big">${ASIS.fv[r.id]?ASIS.fv[r.id].map(u=>`<img src="${u}" alt="Hoja escaneada">`).join(''):'<div class="au-hs">Cargando hojas…</div>'}</div>`:''}`}
@@ -2634,8 +2714,8 @@ function pintarAsis(){
   const R=$('#aus-root');if(!R)return;const d=asisDef();const v=ASIS.form||{f:asisHoy(),g:d.g,t:d.t,z:'',n:'',j:'',s:'',p:'',o:''};ASIS.form=v;
   const op=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
   let h=`<div class="au-top"><div style="display:flex;align-items:center;gap:10px">${AU_LOGO(38)}<div style="flex:1"><div style="font-weight:800;font-size:18px">Alerta <span style="color:#F2B632">SBC</span></div><div class="s">COPSEM · Unidad Minera Julcani</div></div></div>
-  <h2>Registro de control de asistencia</h2><div class="s">El jefe de guardia toma foto a su hoja de asistencia al final de la guardia y la envía aquí. Se cruza con la distribución y con casa de lámparas.</div></div>
-  ${ASIS.okMsg?`<div class="au-card as-okc"><div style="font-size:40px;line-height:1">✅</div><div style="flex:1"><b style="font-size:18px;color:#1E7B3C">¡Hoja recibida correctamente!</b><div style="margin-top:4px">Se subieron <b>${ASIS.okMsg.n} foto${ASIS.okMsg.n===1?'':'s'}</b> · ${esc(ASIS.okMsg.info)}</div><div class="au-hs" style="margin-top:2px">Recibida a las ${esc(ASIS.okMsg.hora)}. Psicología SBC la procesará en el corte de las ${esc(ASIS.okMsg.corte)}.</div></div><button class="as-ver" id="as-okx">Entendido</button></div>`:''}
+  <h2>Registro de control de asistencia</h2><div class="s">El jefe de guardia escanea su hoja de asistencia al final de la guardia y la envía aquí. Se cruza con la distribución y con casa de lámparas.</div></div>
+  ${ASIS.okMsg?`<div class="au-card as-okc"><div style="font-size:40px;line-height:1">✅</div><div style="flex:1"><b style="font-size:18px;color:#1E7B3C">¡Hoja recibida correctamente!</b><div style="margin-top:4px">Se subieron <b>${ASIS.okMsg.n} hoja${ASIS.okMsg.n===1?'':'s'}</b> · ${esc(ASIS.okMsg.info)}</div><div class="au-hs" style="margin-top:2px">Recibida a las ${esc(ASIS.okMsg.hora)}. Psicología SBC la procesará en el corte de las ${esc(ASIS.okMsg.corte)}.</div></div><button class="as-ver" id="as-okx">Entendido</button></div>`:''}
   <div class="as-cd" id="as-cd">${asisCD()}</div>
   <div class="au-card"><b style="font-size:16px;color:#1F3864">1. Datos de la hoja</b>
   <div class="as-f" style="margin-top:10px">
@@ -2648,9 +2728,12 @@ function pintarAsis(){
    <label>Supervisor<input id="as-s" value="${esc(v.s)}" placeholder="Opcional"></label>
    <label>N° que asistieron<input id="as-p" type="number" min="0" max="400" inputmode="numeric" value="${esc(v.p)}" placeholder="Opcional"></label>
   </div>
-  <b style="font-size:16px;color:#1F3864;display:block;margin-top:16px">2. Foto de la hoja (todas las páginas)</b>
-  <label class="as-foto" for="as-in">📷 Tomar foto o elegir imagen<div class="au-hs" style="font-weight:400;margin-top:4px">Hoja completa, de frente, con buena luz y sin sombras. Hasta 10 fotos.</div></label>
-  <input id="as-in" type="file" accept="image/*" capture="environment" multiple hidden>
+  <b style="font-size:16px;color:#1F3864;display:block;margin-top:16px">2. Hoja de asistencia (todas las páginas)</b>
+  <div class="as-dos"><label class="as-foto" for="as-in">📷 Escanear hoja<div class="au-hs" style="font-weight:400;margin-top:4px">Toma la foto y la app endereza la hoja y le quita las sombras.</div></label>
+  <label class="as-foto" for="as-ar">📄 Subir archivo<div class="au-hs" style="font-weight:400;margin-top:4px">PDF de CamScanner o imagen guardada en tu celular.</div></label></div>
+  <div class="au-hs" style="margin-top:6px">Hasta 10 hojas por envío. Llevas ${ASIS.fotos.length}.</div>
+  <input id="as-in" type="file" accept="image/*" capture="environment" hidden>
+  <input id="as-ar" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
   <div class="as-th">${ASIS.fotos.map((u,i)=>`<div><img src="${u}" alt="Hoja ${i+1}"><button data-asx="${i}" aria-label="Quitar">×</button></div>`).join('')}</div>
   <label class="as-f" style="display:block;margin-top:12px"><label>Observaciones<textarea id="as-o" rows="2" placeholder="Opcional">${esc(v.o)}</textarea></label></label>
   <button class="as-go" id="as-go" ${ASIS.env?'disabled':''}>${ASIS.env?'Enviando…':'Enviar hoja de asistencia'}</button>
@@ -2661,7 +2744,9 @@ function pintarAsis(){
   const sv=()=>{ASIS.form={f:$('#as-f').value,g:$('#as-g').value,t:$('#as-t').value,z:$('#as-z').value,n:$('#as-n').value,j:$('#as-j').value,s:$('#as-s').value,p:$('#as-p').value,o:$('#as-o').value}};
   R.querySelectorAll('#as-f,#as-g,#as-t,#as-n,#as-j,#as-s,#as-p,#as-o').forEach(e=>e.oninput=e.onchange=sv);
   $('#as-z').onchange=()=>{sv();const l=ASIS_NIV[ASIS.form.z]||[];ASIS.form.n=l.length===1?l[0]:'';pintarAus()};
-  $('#as-in').onchange=async e=>{sv();const fs=[...e.target.files].slice(0,10-ASIS.fotos.length);for(const f of fs){const u=await asisComp(f);if(u)ASIS.fotos.push(u)}pintarAus()};
+  const lleno=e=>{if(ASIS.fotos.length>=10){e.preventDefault();$('#as-err').textContent='Ya tienes 10 hojas. Envíalas y luego agrega las demás.'}};$('#as-in').onclick=$('#as-ar').onclick=lleno;
+  $('#as-in').onchange=e=>{sv();const fs=[...e.target.files];e.target.value='';if(fs.length)asisEscanear(fs)};
+  $('#as-ar').onchange=e=>{sv();const fs=[...e.target.files];e.target.value='';if(fs.length)asisArchivos(fs)};
   R.querySelectorAll('[data-asx]').forEach(b=>b.onclick=()=>{sv();ASIS.fotos.splice(+b.dataset.asx,1);pintarAus()});
   R.querySelectorAll('[data-asv]').forEach(b=>b.onclick=async()=>{sv();const id=b.dataset.asv;ASIS.ver=ASIS.ver===id?null:id;pintarAus();if(ASIS.ver&&!ASIS.fv[id]){const r=await api({a:'asisFoto',id},60000);ASIS.fv[id]=r.ok?r.fotos:[];if(ASIS.ver===id)pintarAus()}});
   $('#as-rf').onclick=()=>{sv();asisCargar()};
@@ -2674,11 +2759,11 @@ async function asisCargar(){const r=await api({a:'asisLista'},30000);ASIS._c=0;i
 async function asisEnviar(){
   const v=ASIS.form,err=t=>{$('#as-err').textContent=t};
   if(!v.f||!v.g||!v.z||!v.n)return err('Completa fecha, guardia, zona y nivel.');
-  if(!ASIS.fotos.length)return err('Agrega la foto de la hoja de asistencia.');
+  if(!ASIS.fotos.length)return err('Escanea la hoja o sube el archivo.');
   if(!navigator.onLine)return err('Sin señal. Envíala cuando tengas conexión.');
   ASIS.env=true;pintarAus();
   const id=ASIS.id||(ASIS.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7));
-  const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,nivel:v.n,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},120000);
+  const r=await api({a:'asisSubir',id,fecha:v.f,guardia:v.g,turno:v.t,zona:v.z,nivel:v.n,jefe:v.j,sup:v.s,pres:v.p,obs:v.o,fotos:ASIS.fotos},240000);
   ASIS.env=false;
   if(r.ok){const c=asisCorte(new Date());ASIS.okMsg={n:ASIS.fotos.length,info:`${String(v.f).split('-').reverse().join('/')} · Guardia ${v.g} · ${v.t} · ${v.z} ${v.n||''}`,hora:new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),corte:c.txt};ASIS.lista=r.lista;ASIS.fotos=[];window.scrollTo(0,0);ASIS.id=null;ASIS.form={...v,j:v.j,s:v.s,p:'',o:''};toast('Hoja de asistencia enviada ✔');pintarAus()}
   else{pintarAus();$('#as-err').textContent=r.error||'No se pudo enviar. Intenta de nuevo.'}
