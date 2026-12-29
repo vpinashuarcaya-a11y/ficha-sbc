@@ -233,6 +233,9 @@ const REAL=!!PA;const ROL=REAL?PA.eval('USER&&USER.rol'):null;let ALL={},INFO={}
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const hoyStr=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 const titC=t=>String(t||'').toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
+/* Decisión de Psicología (28/12/2026): permisos, vacaciones, DM, subsidios y licencias SOLO los justifican Administración o Bienestar; la distribución ya no. */
+const DIST_NOJUST=/SUBSID|VACAC|MEDIC|SIND|LICENC|PERMIS|MATERN|PATERN|FALLEC|SUSPEN/i;
+function distJustifica(ds){return !DIST_NOJUST.test(String(ds.et||''))}
 function motivoDist(ds){const e=String(ds.et||'').toUpperCase(),l=String(ds.lb||'').toUpperCase();
  if(e.includes('SUBSID'))return['Subsidio','Subsidio'];if(e.includes('VACAC'))return['Vacaciones','Vacaciones'];if(e.includes('MEDIC'))return['Descanso médico','Desc. médico'];
  if(e.includes('RESTRING'))return['Restringido','Restringido'];if(e.includes('SIND'))return['Licencia sindical','Lic. sindical'];
@@ -272,7 +275,7 @@ function cargarGuardia(keep){
   W2[lp]=titC(w.n);const ds=w.ds||{};L2[lp]=[ds.lb,ds.nv?'Nv '+ds.nv:''].filter(Boolean).join(' · ');INFO[lp]={d:w.d,es:ds.es};
   const e=BASEO.est[lp],mv=movVig(lp);if(estVig(e)&&(e.f===S.fecha||!mv))prog.push({l:lp,m:e.m,c:e.m.length>12?e.m.slice(0,11)+'.':e.m,a:'Lamparero'});
   else if(mv)prog.push({l:lp,m:mv.m,c:mv.m.length>12?mv.m.slice(0,11)+'.':mv.m,a:'Mov',mv:mv.id});
-  else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!(BASEO.incl||{})[lp]){const[mm,cc]=motivoDist(ds);prog.push({l:lp,m:mm,c:cc,a:'Distribución'})}});
+  else if(String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!(BASEO.incl||{})[lp]){const[mm,cc]=motivoDist(ds);if(distJustifica(ds))prog.push({l:lp,m:mm,c:cc,a:'Distribución'});else{INFO[lp].distDice=mm;L2[lp]=(L2[lp]?L2[lp]+' · ':'')+'Distribución decía: '+mm+' (no confirmado)'}}});
  W=W2;LAB=L2;CEL={};LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);
  if(SV){Object.assign(S,SV);S.prog=prog.filter(p=>overr(p.l)||!SV.prog.find(q=>q.l===p.l)).concat(SV.prog.filter(q=>!(prog.find(p=>p.l===q.l&&p.a==='Lamparero'&&overr(q.l)))||true));(S.extra||[]).forEach(l=>{const w=ALL[l];if(w&&!W[l]&&S.ok.has(+l)){W[l]=titC(w.n);LAB[l]='Otra zona o guardia'}});Object.entries(S.nuevos||{}).forEach(([l,x])=>{W[l]=titC(x.n);LAB[l]='Nuevo · por verificar'});LAMPS=Object.keys(W).map(Number).sort((a,b)=>a-b);return}
  S.prog=prog;S.lamp={};S.nuevos={};ASK=null;FILT=null;S.ok=new Set();S.mot={};S.fase=1;S.enviado=false;S.hora='';S.bs={};S.extra=[];MSG='';
@@ -1020,7 +1023,7 @@ function estadoEn(w,f){const l=+w.cl,c=casaDe(w),B=BASES[c]||{est:{},excl:{},inc
  if(ev&&e.f===f&&e.u==='lampara')return{k:catTexto(e.m),t:e.m,h:e.hasta||'',o:'Lamparero (ese día)'};
  const mv=movVig(l,f);if(mv)return{k:catTexto(mv.m),t:mv.m,h:mv.hasta||'',o:mv.area+(mv.hoja?' · hoja N° '+mv.hoja:''),mv};
  if(ev)return{k:catTexto(e.m),t:e.m,h:e.hasta||'',o:e.u==='bienestar'?'Bienestar':'Lamparero'};
- const ds=w.ds||{};if(ymd(f)>=ymd(sumaDias(hoyStr(new Date()),-7))&&String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&!((B.incl||{})[l])){const[mm]=motivoDist(ds);const k=catTexto(mm);return{k:k==='prog'?'otro':k,t:mm,h:'',o:'Distribución'}}
+ const ds=w.ds||{};if(ymd(f)>=ymd(sumaDias(hoyStr(new Date()),-7))&&String(ds.es||'').toUpperCase()==='NO OPERATIVO'&&distJustifica(ds)&&!((B.incl||{})[l])){const[mm]=motivoDist(ds);const k=catTexto(mm);return{k:k==='prog'?'otro':k,t:mm,h:'',o:'Distribución'}}
  const g=String(PA.guardiaDe(w)||'').trim(),t=PA.turnoDe(g,aFecha(f));
  if(t&&(t.k==='TD'||t.k==='TN'))return{k:'trab',t:'Trabaja · turno '+(t.k==='TD'?'día':'noche'),h:'',o:'Ruster '+g};
  return{k:'libre',t:'Descanso de guardia',h:'',o:'Ruster '+g}}
