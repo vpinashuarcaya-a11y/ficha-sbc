@@ -862,9 +862,21 @@ function WS(){const B=PA.eval('DATA').W||[];if(!PADRON)return B;const k=B.length
  const E=PADRON.est||{},A=PADRON.alta||{},seen=new Set();const r=B.map(w=>{const d=nDni(w.d);if(d)seen.add(d);const x=d&&E[d];return x?Object.assign({},w,{e:x.e}):w});
  Object.entries(A).forEach(([d,a])=>{if(seen.has(d)||!a.cl)return;const est=(E[d]&&E[d].e)||'ACTIVO';r.push({d,n:a.n,c:a.c||'',cl:String(a.cl),tp:a.tp||'',i:a.i||'',e:est,lu:(a.casa==='Acchilla'?'ACCHILLA':'JULCANI')+' - '+(a.c||''),ds:{gd:a.g||'',mi:a.casa==='Acchilla'?'ACCHILLA':'ESTELA',lb:'',es:'OPERATIVO'},alta:true})});
  __WSc={k,B,r};return r}
-async function padGuardar(P){P.id='PADRON';P.l=0;P.fecha='MOV';P.guardia='PADRON';P.turno='0';P.casa='TODAS';P.estado='vigente';P.act=new Date().toISOString();
- if(JSON.stringify(P).length>45000)throw new Error('La lista de cambios es demasiado grande para guardarla de una vez. Sube el archivo por partes (por casa o guardia).');
- const r=await PA.api({a:'cvaGuardar',reg:P},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');PADRON=P;__WSc=null;try{delete PA.__cvaH.__MOV}catch(e){};return true}
+async function padGuardar(P){const ver=new Date().toISOString(),lim=38000;
+ const limpia=o=>{const r={};Object.entries(o||{}).forEach(([k,v])=>{if(v!==''&&v!=null)r[k]=v});return r};
+ const ents=[];Object.entries(P.alta||{}).forEach(([d,a])=>ents.push(['a',d,limpia(a)]));Object.entries(P.est||{}).forEach(([d,e])=>ents.push(['e',d,limpia(e)]));
+ const partes=[];let cur={alta:{},est:{}},tam=40;ents.forEach(([t,d,v])=>{const z=d.length+JSON.stringify(v).length+6;if(tam+z>lim&&tam>40){partes.push(cur);cur={alta:{},est:{}};tam=40}(t==='a'?cur.alta:cur.est)[d]=v;tam+=z});if(tam>40||!partes.length)partes.push(cur);
+ if(partes.length>40)throw new Error('La base es demasiado grande ('+ents.length+' registros).');
+ const base={l:0,fecha:'MOV',turno:'0',casa:'TODAS',estado:'vigente'};
+ for(let k=0;k<partes.length;k++){toast('⏳ Guardando base de personal '+(k+1)+' de '+partes.length+'…');const Q=Object.assign({},base,partes[k],{id:'PADRON#'+(k+1),guardia:'PADRON',ver,act:ver});
+  const r=await PA.api({a:'cvaGuardar',reg:Q},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar la parte '+(k+1))}
+ const M=Object.assign({},P,base,{id:'PADRON',guardia:'PADRON',alta:{},est:{},partes:partes.length,ver,act:ver,log:(P.log||[]).slice(-15)});
+ if(JSON.stringify(M).length>45000)M.log=M.log.slice(-3);
+ const r=await PA.api({a:'cvaGuardar',reg:M},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');
+ PADRON=Object.assign({},M,{alta:P.alta||{},est:P.est||{}});__WSc=null;try{delete PA.__cvaH.__MOV}catch(e){};return true}
+function padUnir(all){const pd=all.filter(d=>d&&d.id==='PADRON').pop();if(!pd)return null;if(!pd.partes)return pd;
+ const R=Object.assign({},pd,{alta:Object.assign({},pd.alta||{}),est:Object.assign({},pd.est||{})});
+ all.filter(d=>d&&String(d.id||'').indexOf('PADRON#')===0&&d.ver===pd.ver).forEach(p=>{Object.assign(R.alta,p.alta||{});Object.assign(R.est,p.est||{})});return R}
 function padLeer(rows){let h=-1,map={};
  for(let i=0;i<Math.min(rows.length,25);i++){const R=rows[i].map(x=>String(x||'').toUpperCase().trim());if(R.some(x=>/\bDNI\b|DOCUMENTO|N° DOC|NRO DOC/.test(x))&&R.some(x=>/NOMBRE|TRABAJADOR|COLABORADOR|APELLIDO/.test(x))){h=i;R.forEach((x,j)=>{const set=(k)=>{if(map[k]==null)map[k]=j};
   if(/\bDNI\b|DOCUMENTO|N° DOC|NRO DOC/.test(x))set('dni');else if(/APELLIDOS? Y NOMBRES|NOMBRES? Y APELLIDOS|TRABAJADOR|COLABORADOR|NOMBRE COMPLETO/.test(x))set('n');else if(/APELLIDO/.test(x))set('ap');else if(/NOMBRE/.test(x))set('no');
@@ -908,7 +920,7 @@ function padPrevia(X,arch){const D=padDiff(X.filas);const sinCl=D.nuevos.filter(
   catch(e){alert('⚠ '+e.message);b.disabled=false;b.textContent='✔ Aplicar cambios'}}}
 async function cargarMovs(force){if(!REAL)return MOVS;const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{}),c=C.__MOV;
  if(!force&&c&&Date.now()-c.t<20000){MOVS=c.r;if(C.__ASIG)ASIG=C.__ASIG;if(C.__PAD&&!PADRON)PADRON=C.__PAD;['DM','LIC'].forEach(t=>{if(C['__BSX'+t]&&!BSX[t])BSX[t]=C['__BSX'+t]});return MOVS}
- if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const all=(r&&r.ok?r.lista:[]).map(x=>x.datos);const pd=all.filter(d=>d&&d.id==='PADRON').pop();if(pd){PADRON=pd;__WSc=null;C.__PAD=pd}['DM','LIC'].forEach(t=>{const x=all.filter(d=>d&&d.id==='BSX'+t).pop();if(x){BSX[t]=x;C['__BSX'+t]=x}});all.filter(d=>d&&String(d.id||'').indexOf('ASIG')===0).forEach(x=>{ASIG[x.casa]=x});C.__ASIG=ASIG;const l=all.filter(d=>d&&!d.anulado&&d.l&&d.id!=='PADRON'&&String(d.id||'').indexOf('BSX')!==0).concat(bsxMovs());C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
+ if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const all=(r&&r.ok?r.lista:[]).map(x=>x.datos);const pd=padUnir(all);if(pd){PADRON=pd;__WSc=null;C.__PAD=pd}['DM','LIC'].forEach(t=>{const x=all.filter(d=>d&&d.id==='BSX'+t).pop();if(x){BSX[t]=x;C['__BSX'+t]=x}});all.filter(d=>d&&String(d.id||'').indexOf('ASIG')===0).forEach(x=>{ASIG[x.casa]=x});C.__ASIG=ASIG;const l=all.filter(d=>d&&!d.anulado&&d.l&&d.id!=='PADRON'&&String(d.id||'').indexOf('BSX')!==0).concat(bsxMovs());C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
  MOVS=await P.__MOV;return MOVS}
 function movVig(l,f){f=f||S.fecha;const y=ymd(f);let best=null;for(const m of MOVS){if(+m.l!==+l)continue;if(ymd(m.desde)>y)continue;if(m.hasta&&ymd(m.hasta)<y)continue;if(!best||String(m.act)>String(best.act))best=m}return best}
 const movsDe=l=>MOVS.filter(m=>+m.l===+l).sort((a,b)=>ymd(b.desde)-ymd(a.desde));
