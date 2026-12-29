@@ -430,8 +430,8 @@ function asigPrevia(F,arch){const ant=(ASIG[S.casa]&&ASIG[S.casa].map)||{},map={
  document.body.appendChild(m);const cerrar=()=>m.remove();m.querySelector('#as-x').onclick=cerrar;m.querySelector('#as-no').onclick=cerrar;
  m.querySelector('#as-ok').onclick=async()=>{const b=m.querySelector('#as-ok');b.disabled=true;b.textContent='⏳ Guardando…';
   try{const P=JSON.parse(JSON.stringify(ASIG[S.casa]||{}));P.map=map;P.log=(P.log||[]).slice(-19);P.log.push({f:hoyStr(new Date())+' '+new Date().toTimeString().slice(0,5),por:quien(),arch,n:F.length});
-   P.id='ASIG'+S.casa;P.l=0;P.fecha='MOV';P.guardia='ASIG';P.turno='0';P.casa=S.casa;P.estado='vigente';P.act=new Date().toISOString();
-   const r=await PA.api({a:'cvaGuardar',reg:P},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');ASIG[S.casa]=P;try{delete PA.__cvaH.__MOV}catch(e){}
+   P.id='ASIG'+S.casa;P.l=0;P.fecha='MOV';P.guardia='ASIG';P.turno='0';P.casa=S.casa;P.estado='vigente';
+   await guardarPartes(P,'map','asignación');ASIG[S.casa]=P;try{delete PA.__cvaH.__MOV}catch(e){}
    asigAplicar();cerrar();toast('✓ Asignación aplicada: '+F.length+' trabajadores con su N° de lámpara');render()}
   catch(e){alert('⚠ '+e.message);b.disabled=false;b.textContent='✔ Aplicar asignación'}}}
 
@@ -808,6 +808,18 @@ function admPage(filas,progHTML){const dash=admDash(filas),k=dash.indexOf('<div 
  +secH(2,'Hojas de movimiento','Lo que registres aquí lo ve el lamparero en sus guardias, desde la fecha "desde".','#B45309','s2')+admMovHTML()
  +secH(3,'Programar personal','Quienes no irán a su labor en un turno (ISEM, citaciones, manifestaciones).','#0891B2','s3')+progHTML
  +secH(4,'Resumen del día','Fuera de labor por motivo, por casa y guardia, y vencimientos.','#0F2A4A','s4')+stats}
+
+/* ---------- guardar registros grandes en partes (límite por celda del servidor) ---------- */
+async function guardarPartes(P,campo,txt){const ver=new Date().toISOString(),lim=38000,E=Object.entries(P[campo]||{});
+ const partes=[];let cur={},tam=40;E.forEach(([k,v])=>{const z=k.length+JSON.stringify(v).length+6;if(tam+z>lim&&tam>40){partes.push(cur);cur={};tam=40}cur[k]=v;tam+=z});if(tam>40||!partes.length)partes.push(cur);
+ if(partes.length>40)throw new Error('El archivo es demasiado grande ('+E.length+' registros).');
+ const base={l:0,fecha:'MOV',turno:'0',casa:P.casa||'TODAS',estado:'vigente',guardia:P.guardia||P.id};
+ for(let k=0;k<partes.length;k++){if(partes.length>1)toast('⏳ Guardando '+(txt||'')+' '+(k+1)+' de '+partes.length+'…');const Q=Object.assign({},base,{id:P.id+'#'+(k+1),ver,act:ver,[campo]:partes[k]});
+  const r=await PA.api({a:'cvaGuardar',reg:Q},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar la parte '+(k+1))}
+ const M=Object.assign({},P,{[campo]:{},partes:partes.length,ver,act:ver});if(M.log&&JSON.stringify(M).length>45000)M.log=M.log.slice(-3);
+ const r=await PA.api({a:'cvaGuardar',reg:M},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');P.ver=ver;P.act=ver;P.partes=partes.length;return true}
+function unirPartes(all,id,campo){const pd=all.filter(d=>d&&d.id===id).pop();if(!pd||!pd.partes)return pd||null;const R=Object.assign({},pd,{[campo]:Object.assign({},pd[campo]||{})});
+ all.filter(d=>d&&String(d.id||'').indexOf(id+'#')===0&&d.ver===pd.ver).forEach(p=>Object.assign(R[campo],p[campo]||{}));return R}
 /* ---------- EXCEL DIARIOS DE BIENESTAR (fuente oficial de DM, subsidios y licencias) ---------- */
 let BSX={DM:null,LIC:null};
 function bsxMovs(){const out=[];['DM','LIC'].forEach(t=>{const X=BSX[t];if(!X)return;Object.values(X.reg||{}).forEach(r=>{if(!r.l)return;out.push({id:'X'+t+r.d+'_'+r.desde,l:r.l,dni:r.d,n:r.n,casa:r.casa||'',g:r.g||'',m:r.m,desde:r.desde,hasta:r.hasta||'',area:'Bienestar',regPor:'Excel de Bienestar',fuente:'excel',act:'9'+(X.act||''),excel:true})})});return out}
@@ -850,9 +862,8 @@ function bsxPrevia(t,X,arch){const B=WS(),porD={},porC={};B.forEach(w=>{const d=
    /* lo vigente que ya no viene en el Excel de hoy: se cierra ayer (el Excel manda) */
    const ayer=sumaDias(hoyStr(new Date()),-1);Object.entries(P.reg).forEach(([k,r])=>{if(!vistos.has(k)&&(!r.hasta||ymd(r.hasta)>=ymd(hoyStr(new Date())))){r.hasta=ymd(r.desde)>ymd(ayer)?r.desde:ayer;r.cerrado=1}});
    P.log.push({f:hoyStr(new Date())+' '+new Date().toTimeString().slice(0,5),por:quien(),arch,n:vig.length-noE.filter(r=>!r.hasta||ymd(r.hasta)>=hoy).length});
-   const tam=JSON.stringify(P).length;if(tam>45000)throw new Error('El archivo trae demasiados registros para guardarlo de una vez ('+Math.round(tam/1000)+' mil caracteres). Deja solo los de los últimos 4 meses.');
-   P.id='BSX'+t;P.l=0;P.fecha='MOV';P.guardia='BSX'+t;P.turno='0';P.casa='TODAS';P.estado='vigente';P.act=new Date().toISOString();
-   const r=await PA.api({a:'cvaGuardar',reg:P},45000);if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo guardar');BSX[t]=P;try{delete PA.__cvaH.__MOV}catch(e){}
+   P.id='BSX'+t;P.l=0;P.fecha='MOV';P.guardia='BSX'+t;P.turno='0';P.casa='TODAS';P.estado='vigente';
+   await guardarPartes(P,'reg','Excel de Bienestar');BSX[t]=P;try{delete PA.__cvaH.__MOV}catch(e){}
    cerrar();toast('✓ Excel aplicado: '+vig.length+' vigentes · ya lo ve el lamparero');await cargarMovs(true);PER.cargado=0;cargarGuardia(true);render()}
   catch(e){alert('⚠ '+e.message);b.disabled=false;b.textContent='✔ Aplicar'}}}
 /* ---------- BASE DE PERSONAL DE ADMINISTRACIÓN (altas y estados) ---------- */
@@ -920,7 +931,7 @@ function padPrevia(X,arch){const D=padDiff(X.filas);const sinCl=D.nuevos.filter(
   catch(e){alert('⚠ '+e.message);b.disabled=false;b.textContent='✔ Aplicar cambios'}}}
 async function cargarMovs(force){if(!REAL)return MOVS;const C=(PA.__cvaH=PA.__cvaH||{}),P=(PA.__cvaP=PA.__cvaP||{}),c=C.__MOV;
  if(!force&&c&&Date.now()-c.t<20000){MOVS=c.r;if(C.__ASIG)ASIG=C.__ASIG;if(C.__PAD&&!PADRON)PADRON=C.__PAD;['DM','LIC'].forEach(t=>{if(C['__BSX'+t]&&!BSX[t])BSX[t]=C['__BSX'+t]});return MOVS}
- if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const all=(r&&r.ok?r.lista:[]).map(x=>x.datos);const pd=padUnir(all);if(pd){PADRON=pd;__WSc=null;C.__PAD=pd}['DM','LIC'].forEach(t=>{const x=all.filter(d=>d&&d.id==='BSX'+t).pop();if(x){BSX[t]=x;C['__BSX'+t]=x}});all.filter(d=>d&&String(d.id||'').indexOf('ASIG')===0).forEach(x=>{ASIG[x.casa]=x});C.__ASIG=ASIG;const l=all.filter(d=>d&&!d.anulado&&d.l&&d.id!=='PADRON'&&String(d.id||'').indexOf('BSX')!==0).concat(bsxMovs());C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
+ if(!P.__MOV)P.__MOV=PA.api({a:'cvaLista',prefijo:'MOV'},30000).then(r=>{const all=(r&&r.ok?r.lista:[]).map(x=>x.datos);const pd=padUnir(all);if(pd){PADRON=pd;__WSc=null;C.__PAD=pd}['DM','LIC'].forEach(t=>{const x=unirPartes(all,'BSX'+t,'reg');if(x){BSX[t]=x;C['__BSX'+t]=x}});['Julcani','Acchilla'].forEach(c=>{const x=unirPartes(all,'ASIG'+c,'map');if(x)ASIG[c]=x});C.__ASIG=ASIG;const l=all.filter(d=>d&&!d.anulado&&d.l&&d.id!=='PADRON'&&String(d.id||'').indexOf('BSX')!==0).concat(bsxMovs());C.__MOV={t:Date.now(),r:l};return l}).catch(()=>c?c.r:[]).finally(()=>{delete P.__MOV});
  MOVS=await P.__MOV;return MOVS}
 function movVig(l,f){f=f||S.fecha;const y=ymd(f);let best=null;for(const m of MOVS){if(+m.l!==+l)continue;if(ymd(m.desde)>y)continue;if(m.hasta&&ymd(m.hasta)<y)continue;if(!best||String(m.act)>String(best.act))best=m}return best}
 const movsDe=l=>MOVS.filter(m=>+m.l===+l).sort((a,b)=>ymd(b.desde)-ymd(a.desde));
